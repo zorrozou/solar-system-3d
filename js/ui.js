@@ -4,13 +4,49 @@
 import { STATE, SPEED_LEVELS, SPEED_LABELS } from './state.js';
 import { updateSimulation, updateTimeDisplay } from './time.js';
 import { localFields, localInstants, parseLocal } from './calendar.js';
-import { stopTrack, selectBody } from './tracking.js';
+import { observationLink, observingExamples } from './navigation.js';
+import { stopTrack, exitFocus, selectBody, showRegion, applyLayers, pickBody, setParentView } from './tracking.js';
 
 // Bind controls once after the renderer exists.
 export function initUI() {
     const infoToggle = document.getElementById('body-info-toggle');
     infoToggle.addEventListener('click', () => {
         infoToggle.setAttribute('aria-expanded', String(infoToggle.getAttribute('aria-expanded') !== 'true'));
+    });
+    document.querySelectorAll('[data-region]').forEach(button => {
+        button.addEventListener('click',() => showRegion(button.dataset.region));
+    });
+    document.querySelectorAll('[data-layer]').forEach(button => {
+        button.addEventListener('click',() => {
+            const key = button.dataset.layer;
+            STATE.layers[key] = !STATE.layers[key];
+            applyLayers();
+        });
+    });
+    document.addEventListener('visibilitychange',() => { STATE.lastRealTime = performance.now(); });
+    const reverse = document.getElementById('time-direction');
+    reverse.setAttribute('aria-pressed',String(STATE.timeDirection < 0));
+    reverse.addEventListener('click',() => {
+        STATE.timeDirection *= -1;
+        STATE.lastRealTime = performance.now();
+        reverse.setAttribute('aria-pressed',String(STATE.timeDirection < 0));
+    });
+    let shareTimer;
+    document.getElementById('share-view').addEventListener('click',async () => {
+        const url = observationLink(STATE);
+        const feedback = document.getElementById('share-status');
+        clearTimeout(shareTimer);
+        try {
+            await navigator.clipboard.writeText(url);
+            feedback.textContent = '已复制当前天体、时刻和播放设置';
+            shareTimer = setTimeout(() => feedback.replaceChildren(),3800);
+        } catch {
+            const input = document.createElement('input');
+            input.readOnly = true; input.value = url; input.setAttribute('aria-label','复制观测链接');
+            const close = document.createElement('button');
+            close.type = 'button'; close.textContent = '关闭'; close.onclick = () => feedback.replaceChildren();
+            feedback.replaceChildren(input,close); input.focus(); input.select();
+        }
     });
     const ids = ['year', 'month', 'day', 'hour', 'minute', 'second'];
     document.getElementById('body-picker').addEventListener('change', (ev) => selectBody(ev.target.value));
@@ -38,12 +74,29 @@ export function initUI() {
     // ---- 暂停按钮 ----
     const pb = document.getElementById('pause-btn');
     if (pb) {
+        pb.textContent = STATE.paused ? '▶ 继续' : '⏸ 暂停';
         pb.addEventListener('click', function () {
             STATE.paused = !STATE.paused;
             pb.textContent = STATE.paused ? '▶ 继续' : '⏸ 暂停';
             STATE.lastRealTime = performance.now();
         });
     }
+
+    document.querySelectorAll('[data-observation]').forEach(button => {
+        button.addEventListener('click',() => {
+            const example = observingExamples[button.dataset.observation];
+            if (!example || !STATE.ready) return;
+            Object.assign(STATE, {simTime:example.time, paused:true, timeDirection:1,
+                currentSpeedIndex:example.speed, speedMultiplier:SPEED_LEVELS[example.speed], lastRealTime:performance.now()});
+            updateSimulation(STATE.simTime);
+            updateTimeDisplay();
+            updateSpeedDisplay();
+            pb.textContent = '▶ 继续';
+            reverse.setAttribute('aria-pressed','false');
+            selectBody(example.body,true);
+            if (example.fromParent) setParentView(true);
+        });
+    });
 
     // ---- 调整时间按钮 ----
     const adjustBtn = document.getElementById('adjust-btn');
@@ -148,7 +201,7 @@ export function initUI() {
             updateTimeDisplay();
         }
         if (ev.code === 'Escape') {
-            stopTrack();
+            exitFocus();
             if (timeAdjust) timeAdjust.classList.remove('show');
         }
     });
@@ -166,10 +219,15 @@ export function initUI() {
                 : null;
     });
     canvas.addEventListener('pointermove', (ev) => {
-        if (tap?.id === ev.pointerId && moved(ev)) tap = null;
+        if (tap?.id === ev.pointerId && moved(ev)) {
+            if (STATE.observeFromParent) setParentView(false);
+            tap = null;
+        }
     });
     canvas.addEventListener('pointerup', (ev) => {
-        if (tap?.id === ev.pointerId && !moved(ev) && STATE.trackTarget) stopTrack();
+        if (tap?.id === ev.pointerId && !moved(ev)) {
+            if (!pickBody(ev.clientX,ev.clientY) && STATE.trackTarget) exitFocus();
+        }
         active.delete(ev.pointerId);
         tap = null;
     });
@@ -185,9 +243,23 @@ export function initUI() {
     window.addEventListener('resize', function () {
         if (resizeTimer) clearTimeout(resizeTimer);
         resizeTimer = setTimeout(function () {
-            STATE.camera.aspect = window.innerWidth / window.innerHeight;
+            const camera = STATE.camera, controls = STATE.controls;
+            const previousAspect = camera.aspect;
+            camera.aspect = window.innerWidth / window.innerHeight;
             STATE.camera.updateProjectionMatrix();
             STATE.renderer.setSize(window.innerWidth, window.innerHeight);
+            if (!STATE.ready) return;
+            // Keep the observer direction, pan, and relative zoom when the short edge changes.
+            const factor = STATE.trackTarget ? (['Saturn','Uranus'].includes(STATE.trackTarget.userData.name) ? 1.10 : 1.52) : 1;
+            const ratio = Math.min(1,previousAspect * factor) / Math.min(1,camera.aspect * factor);
+            if (STATE.isFlying) STATE.trackOffset.multiplyScalar(ratio);
+            else {
+                const offset = camera.position.clone().sub(controls.target);
+                offset.setLength(Math.min(controls.maxDistance, Math.max(controls.minDistance,offset.length() * ratio)));
+                camera.position.copy(controls.target).add(offset);
+                if (STATE.trackOffset) STATE.trackOffset.copy(offset);
+                controls.update();
+            }
         }, 150);
     });
 }

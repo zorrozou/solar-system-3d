@@ -2,104 +2,185 @@
 <html lang="zh-CN">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="mobile-web-app-capable" content="yes">
-    <title>太阳系漫游 · 视差手记 Parallax</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#0c1217">
+    <meta name="description" content="在三维太阳系中切换观测尺度，探索行星、卫星与小天体，调整模拟时间观察轨道运动。">
+    <title>太阳系观测台 · 视差手记 Parallax</title>
     <link rel="icon" type="image/png" href="./journal/mark.png">
-    <meta name="theme-color" content="#141614">
     <link rel="stylesheet" href="/home-orbit/type/han-v1.css">
-  <link rel="stylesheet" href="./journal/parallax.css?v=han-1">
-    <link rel="stylesheet" href="./journal/observatory.css?v=9">
+    <link rel="stylesheet" href="./journal/parallax.css?v=han-1">
+    <link rel="stylesheet" href="./journal/observatory.css?v=10.0.0">
 </head>
 <body>
+    <svg class="icon-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <symbol id="i-catalog" viewBox="0 0 24 24"><circle cx="9" cy="9" r="5.5"/><path d="m13.1 13.1 6 6M16.5 5.3h3.8M18.4 3.4v3.8"/></symbol>
+        <symbol id="i-orbit" viewBox="0 0 24 24"><ellipse cx="12" cy="12" rx="10" ry="5" transform="rotate(-33 12 12)"/><circle cx="12" cy="12" r="1.5"/><circle cx="18.5" cy="5.6" r="1" fill="currentColor"/></symbol>
+        <symbol id="i-layers" viewBox="0 0 24 24"><path d="m3 9 9-5 9 5-9 5-9-5Zm0 4 9 5 9-5m-18 4 9 5 9-5"/></symbol>
+        <symbol id="i-share" viewBox="0 0 24 24"><path d="M9 7H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2v-3M12 12l8-8m-6 0h6v6"/></symbol>
+        <symbol id="i-wide" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/><circle cx="12" cy="12" r="2"/></symbol>
+        <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+        <symbol id="i-next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+        <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+        <symbol id="i-time" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.7 2"/></symbol>
+    </svg>
+
     <header class="px-mast">
         <a class="px-brand" href="https://zorrozou.online/" aria-label="视差手记 · Parallax 首页"><em lang="en">Parallax</em><small>视差手记</small></a>
-        <h1>太阳系漫游</h1>
-        <a class="px-index" href="https://zorrozou.online/#experiments">实验室 ↗</a>
-    </header>
-    <div class="toolbar">
-        <div class="toolbar-row">
-            <button id="adjust-btn" class="toolbar-btn">调整时间</button>
-            <button id="reset-btn" class="toolbar-btn">当前时间</button>
+        <h1>太阳系观测台</h1>
+        <div class="mast-tools">
+            <span id="texture-status" role="status"></span><button id="retry-textures" hidden>重试纹理</button>
+            <button id="share-view" title="复制此刻的观察链接"><svg class="icon"><use href="#i-share"/></svg><span>分享观察</span></button>
+            <a class="px-index" href="https://zorrozou.online/#experiments">实验室 ↗</a>
         </div>
-        <div id="time-adjust" class="side-panel">
+    </header>
+
+    <main aria-label="太阳系三维观测">
+        <div id="canvas-container" aria-label="三维观测画面"></div>
+        <div class="scene-shade" aria-hidden="true"></div>
+        <nav class="scene-tools" aria-label="场景导航">
+            <div class="catalog-switch">
+                <select id="body-picker" aria-label="选择天体"><option value="">选择天体</option></select>
+                <button id="catalog-open" aria-haspopup="dialog" aria-controls="catalog-dialog" hidden><svg class="icon"><use href="#i-catalog"/></svg><span>天体目录</span><kbd>/</kbd></button>
+            </div>
+            <div class="tool-wrap">
+                <button id="region-open" class="scene-action" aria-expanded="false" aria-controls="region-menu"><svg class="icon"><use href="#i-orbit"/></svg><span>航行区域</span><svg class="icon caret"><use href="#i-down"/></svg></button>
+                <div id="region-menu" class="tool-popover" aria-labelledby="region-open" hidden>
+                    <div class="region-grid">
+                        <button data-region="all">太阳系全景</button>
+                        <button data-region="inner">内太阳系</button>
+                        <button data-region="earth">地月系统</button>
+                        <button data-region="belt">小行星主带</button>
+                        <button data-region="jupiter">木星系统</button>
+                        <button data-region="saturn">土星系统</button>
+                        <button data-region="neptune">海王星系统</button>
+                        <button data-region="outer">外太阳系</button>
+                    </div>
+                    <div class="examples" role="group" aria-labelledby="example-heading">
+                        <p id="example-heading">观测实例</p>
+                        <div class="region-grid">
+                            <button data-observation="quarter">上弦月</button>
+                            <button data-observation="shadow">木星双重卫影</button>
+                            <button data-observation="eclipse">月全食</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <button id="overview" class="scene-action" title="回到太阳系全景"><svg class="icon"><use href="#i-wide"/></svg><span>全景</span></button>
+            <div class="tool-wrap layer-wrap">
+                <button id="layers-open" class="scene-action" aria-label="显示图层" title="显示图层" aria-expanded="false" aria-controls="layers-menu"><svg class="icon"><use href="#i-layers"/></svg><span>图层</span></button>
+                <div id="layers-menu" class="tool-popover" aria-labelledby="layers-open" hidden>
+                    <button data-layer="labels" aria-pressed="true">天体标注</button>
+                    <button data-layer="orbits" aria-pressed="true">轨道线</button>
+                    <button data-layer="belt" aria-pressed="true">小行星带</button>
+                    <details class="model-notes">
+                        <summary>模型与数据</summary>
+                        <p>行星和卫星的显示尺寸、母星系统内的距离分别缩放。主带呈现 1,800 颗编号小行星的两体轨道近似。</p>
+                        <p>背景使用 ESA Hipparcos 星表中 3,189 颗亮星，方向固定在 J2000 历元。</p>
+                        <p><a href="https://vizier.cfa.harvard.edu/viz-bin/VizieR?-source=I/239" target="_blank" rel="noopener">Hipparcos 星表 ↗</a> · <a href="https://ssd.jpl.nasa.gov/horizons/" target="_blank" rel="noopener">JPL Horizons ↗</a></p>
+                    </details>
+                </div>
+            </div>
+        </nav>
+
+        <section class="scene-caption" aria-labelledby="atlas-title">
+            <p class="object-class"><i aria-hidden="true"></i><span id="atlas-kind">观测区域</span></p>
+            <h2 id="atlas-title">太阳系</h2>
+            <p id="atlas-english" lang="en">Solar System</p>
+            <p id="observation-note">选择一颗天体，或进入行星系统观察它的轨道。</p>
+        </section>
+        <aside id="info-panel" aria-label="当前天体资料" hidden>
+            <button type="button" id="body-info-toggle" aria-expanded="false" aria-controls="body-details">观测资料 <svg class="icon"><use href="#i-next"/></svg></button>
+            <section id="body-details" class="floating-panel" aria-labelledby="planet-name">
+                <div class="panel-head"><h2 id="planet-name"></h2><button class="close-action" id="info-close" aria-label="收起观测资料"><svg class="icon"><use href="#i-close"/></svg></button></div>
+                <div id="planet-info"></div>
+            </section>
+        </aside>
+        <div class="scene-guide"><span>拖动环绕 · 滚轮或双指缩放</span><span>画面分级缩放，天体大小与间距为示意比例</span></div>
+        <p id="share-status" role="status" aria-live="polite"></p>
+        <div class="loading" id="loading" role="status"><span id="loading-message">正在初始化场景…</span><button id="retry-load" hidden>重试</button></div>
+    </main>
+
+    <section id="controls" aria-label="模拟时钟">
+        <div class="clock-readout">
+            <button id="adjust-btn" aria-controls="time-adjust" aria-expanded="false" title="调整模拟日期和时间"><svg class="icon"><use href="#i-time"/></svg><span class="clock-face"><span id="sim-date">---- -- --</span><span id="sim-time">--:--:--</span></span><svg class="icon caret"><use href="#i-down"/></svg></button>
+            <div class="calendar-meta"><span id="season-info"></span><span id="zone"></span></div>
+        </div>
+        <div class="transport">
+            <button id="time-direction" title="切换时间播放方向" aria-pressed="false">倒放</button>
+            <button id="pause-btn">⏸ 暂停</button>
+        </div>
+        <div class="speed-control">
+            <label id="speed-label" for="speed-slider">时间倍率</label>
+            <div class="speed-track"><input type="range" id="speed-slider" min="0" max="9" step="1" value="0"></div>
+            <output id="speed-value" for="speed-slider">1秒=1秒</output>
+        </div>
+        <div id="time-adjust" class="floating-panel" aria-label="调整本地模拟时间">
+            <div class="panel-head"><h2>观测时刻</h2><button id="reset-btn">回到此刻</button></div>
             <div class="time-row">
-                <label for="year-input">年</label><input type="number" id="year-input" min="2000" max="2100">
-                <label for="month-input">月</label><input type="number" id="month-input" min="1" max="12">
-                <label for="day-input">日</label><input type="number" id="day-input" min="1" max="31">
+                <label>年<input type="number" id="year-input" min="2000" max="2100"></label>
+                <label>月<input type="number" id="month-input" min="1" max="12"></label>
+                <label>日<input type="number" id="day-input" min="1" max="31"></label>
             </div>
             <div class="time-row">
-                <label for="hour-input">时</label><input type="number" id="hour-input" min="0" max="23">
-                <label for="minute-input">分</label><input type="number" id="minute-input" min="0" max="59">
-                <label for="second-input">秒</label><input type="number" id="second-input" min="0" max="59">
+                <label>时<input type="number" id="hour-input" min="0" max="23"></label>
+                <label>分<input type="number" id="minute-input" min="0" max="59"></label>
+                <label>秒<input type="number" id="second-input" min="0" max="59"></label>
             </div>
-            <label id="time-fold" hidden>这个时间出现两次，选择时区偏移 <select id="time-offset"></select></label>
-            <span id="time-error" role="alert"></span>
+            <label id="time-fold" hidden>此时间出现两次，选择时区偏移 <select id="time-offset"></select></label>
+            <div id="time-error" role="alert"></div>
             <button id="apply-time">应用时间</button>
         </div>
-        <div id="time-panel">
-            <div id="sim-time">--:--:--</div>
-            <div id="sim-date">加载中...</div>
-            <div id="season-info"></div>
-            <span id="zone"></span>
+    </section>
+
+    <dialog id="catalog-dialog" aria-labelledby="catalog-title">
+        <div class="catalog-shell">
+            <div class="panel-head"><h2 id="catalog-title">天体目录</h2><button id="catalog-close" class="close-action" aria-label="关闭目录"><svg class="icon"><use href="#i-close"/></svg></button></div>
+            <label class="catalog-query"><svg class="icon"><use href="#i-catalog"/></svg><input id="catalog-search" type="search" autocomplete="off" placeholder="搜索中文或英文名" aria-label="搜索天体"></label>
+            <div id="catalog-filters" role="group" aria-label="天体分类"></div>
+            <div id="catalog-results"></div>
         </div>
-        <div class="toolbar-row">
-            <select id="body-picker" class="toolbar-btn" aria-label="选择天体"><option value="">选择天体</option></select>
-            <button class="toolbar-btn" id="overview">返回全景</button>
-        </div>
-        <div><span id="texture-status" role="status"></span> <button id="retry-textures" class="toolbar-btn" hidden>重试纹理</button></div>
-    </div>
-
-    <div id="canvas-container"></div>
-    <div class="loading" id="loading" role="status"><span id="loading-message">正在初始化场景…</span><button class="toolbar-btn" id="retry-load" hidden>重试</button></div>
-
-    <aside id="info-panel" class="readout" aria-labelledby="planet-name" hidden>
-        <h2 id="planet-name"></h2>
-        <button type="button" id="body-info-toggle" aria-expanded="false" aria-controls="body-details">天体资料</button>
-        <div id="body-details">
-        <div id="planet-info"></div>
-        <small class="data-source">位置与月相 · Astronomy Engine 2.1.19<br>物理资料与卫星数 · <a href="https://ssd.jpl.nasa.gov/planets/phys_par.html" target="_blank" rel="noopener">JPL 物理参数</a> / <a href="https://ssd.jpl.nasa.gov/sats/discovery.html" target="_blank" rel="noopener">卫星名录</a><br>资料核对日期 2026-11-03<br>地形 · <a href="https://svs.gsfc.nasa.gov/4720/" target="_blank" rel="noopener">NASA 月球 LRO</a> / <a href="https://astrogeology.usgs.gov/search/map/mercury_messenger_global_dem_665m" target="_blank" rel="noopener">水星 MESSENGER</a> / <a href="https://pds-geosciences.wustl.edu/missions/mgs/megdr.html" target="_blank" rel="noopener">火星 MOLA</a></small>
-        </div>
-    </aside>
-
-    <div class="hint">点击行星名查看详情 · 拖动旋转 · 双指缩放 · 空格暂停 · 天体大小与距离采用示意比例</div>
-
-    <div id="controls">
-        <label id="speed-label" for="speed-slider">速率</label>
-        <input type="range" id="speed-slider" min="0" max="9" step="1" value="0">
-        <span id="speed-value">1秒=1秒</span>
-        <button id="pause-btn">⏸ 暂停</button>
-    </div>
-
-    <div class="key-hints">
-        空格:暂停 | ←→:切换档位 | R:当前时间 | ESC:退出跟踪
-    </div>
+    </dialog>
 
     <script type="importmap">
 {
     "imports": {
         "three": "/solar-system/lib/three.module.js",
-        "/solar-system/js/animate.js": "/solar-system/js/animate.js?v=9.0.0",
-        "/solar-system/js/bodies.js": "/solar-system/js/bodies.js?v=9.0.0",
-        "/solar-system/js/calendar.js": "/solar-system/js/calendar.js?v=9.0.0",
-        "/solar-system/js/ephemeris.js": "/solar-system/js/ephemeris.js?v=9.0.0",
-        "/solar-system/js/factories.js": "/solar-system/js/factories.js?v=9.0.0",
-        "/solar-system/js/orbits.js": "/solar-system/js/orbits.js?v=9.0.0",
-        "/solar-system/js/scene-setup.js": "/solar-system/js/scene-setup.js?v=9.0.0",
-        "/solar-system/js/state.js": "/solar-system/js/state.js?v=9.0.0",
-        "/solar-system/js/sun.js": "/solar-system/js/sun.js?v=9.0.0",
-        "/solar-system/js/rings.js": "/solar-system/js/rings.js?v=9.0.0",
-        "/solar-system/js/surface-light.js": "/solar-system/js/surface-light.js?v=9.0.0",
-        "/solar-system/js/textures.js": "/solar-system/js/textures.js?v=9.0.0",
-        "/solar-system/js/time.js": "/solar-system/js/time.js?v=9.0.0",
-        "/solar-system/js/tracking.js": "/solar-system/js/tracking.js?v=9.0.0",
-        "/solar-system/js/ui.js": "/solar-system/js/ui.js?v=9.0.0"
+        "/solar-system/js/animate.js": "/solar-system/js/animate.js?v=10.0.0",
+        "/solar-system/js/atlas-ui.js": "/solar-system/js/atlas-ui.js?v=10.0.0",
+        "/solar-system/js/bodies.js": "/solar-system/js/bodies.js?v=10.0.0",
+        "/solar-system/js/calendar.js": "/solar-system/js/calendar.js?v=10.0.0",
+        "/solar-system/js/ephemeris.js": "/solar-system/js/ephemeris.js?v=10.0.0",
+        "/solar-system/js/factories.js": "/solar-system/js/factories.js?v=10.0.0",
+        "/solar-system/js/jovian-shadows.js": "/solar-system/js/jovian-shadows.js?v=10.0.0",
+        "/solar-system/js/lunar-eclipse.js": "/solar-system/js/lunar-eclipse.js?v=10.0.0",
+        "/solar-system/js/main-belt-data.js": "/solar-system/js/main-belt-data.js?v=10.0.0",
+        "/solar-system/js/main-belt.js": "/solar-system/js/main-belt.js?v=10.0.0",
+        "/solar-system/js/main.js": "/solar-system/js/main.js?v=10.0.0",
+        "/solar-system/js/minor-ephemeris-data.js": "/solar-system/js/minor-ephemeris-data.js?v=10.0.0",
+        "/solar-system/js/minor-figure-data.js": "/solar-system/js/minor-figure-data.js?v=10.0.0",
+        "/solar-system/js/minor-orbits.js": "/solar-system/js/minor-orbits.js?v=10.0.0",
+        "/solar-system/js/minor-worlds.js": "/solar-system/js/minor-worlds.js?v=10.0.0",
+        "/solar-system/js/navigation.js": "/solar-system/js/navigation.js?v=10.0.0",
+        "/solar-system/js/orbits.js": "/solar-system/js/orbits.js?v=10.0.0",
+        "/solar-system/js/rings.js": "/solar-system/js/rings.js?v=10.0.0",
+        "/solar-system/js/satellite-elements.js": "/solar-system/js/satellite-elements.js?v=10.0.0",
+        "/solar-system/js/satellite-orbits.js": "/solar-system/js/satellite-orbits.js?v=10.0.0",
+        "/solar-system/js/satellites.js": "/solar-system/js/satellites.js?v=10.0.0",
+        "/solar-system/js/scene-setup.js": "/solar-system/js/scene-setup.js?v=10.0.0",
+        "/solar-system/js/sky.js": "/solar-system/js/sky.js?v=10.0.0",
+        "/solar-system/js/state.js": "/solar-system/js/state.js?v=10.0.0",
+        "/solar-system/js/sun.js": "/solar-system/js/sun.js?v=10.0.0",
+        "/solar-system/js/surface-light.js": "/solar-system/js/surface-light.js?v=10.0.0",
+        "/solar-system/js/textures.js": "/solar-system/js/textures.js?v=10.0.0",
+        "/solar-system/js/time.js": "/solar-system/js/time.js?v=10.0.0",
+        "/solar-system/js/tracking.js": "/solar-system/js/tracking.js?v=10.0.0",
+        "/solar-system/js/ui.js": "/solar-system/js/ui.js?v=10.0.0"
     }
 }
     </script>
+    <script type="module" src="./js/atlas-ui.js?v=10.0.0"></script>
     <script type="module">
-        import('/solar-system/js/main.js?v=9.0.0').catch(() => {
+        import('/solar-system/js/main.js').catch(() => {
             document.getElementById('loading-message').textContent = '演示程序未能加载。请检查网络后重试。';
             const retry = document.getElementById('retry-load');
             retry.onclick = () => location.reload();

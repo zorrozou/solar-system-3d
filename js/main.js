@@ -1,13 +1,18 @@
 import { initScene } from './scene-setup.js';
 import { fetchCatalog, createBodies } from './bodies.js';
 import { initUI } from './ui.js';
-import { selectBody } from './tracking.js';
+import { selectBody, showRegion, setParentView, restoreFraming } from './tracking.js';
+import { STATE, SPEED_LEVELS } from './state.js';
+import { readObservation } from './navigation.js';
 import { animate } from './animate.js';
 import { updateTimeDisplay } from './time.js';
 
 const loading = document.getElementById('loading');
 const message = document.getElementById('loading-message');
 const retry = document.getElementById('retry-load');
+const start = readObservation(location.search,Date.now());
+Object.assign(STATE, {simTime:start.time, timeDirection:start.direction, currentSpeedIndex:start.speed,
+    speedMultiplier:SPEED_LEVELS[start.speed], paused:start.paused});
 async function load() {
     retry.hidden = true;
     message.textContent = '正在读取天体数据…';
@@ -22,11 +27,18 @@ async function load() {
     try {
         createBodies(rows);
         loading.hidden = true;
-        const target = new URLSearchParams(location.search).get('body');
+        const target = start.body || (!start.region && 'Saturn');
         if (target && [...document.getElementById('body-picker').options].some(o => o.value === target)) {
-            selectBody(target);
+            selectBody(target,true);
+        } else {
+            showRegion(start.region || 'inner',true);
         }
-    } catch {
+        restoreFraming(start.camera,start.pan);
+        if (start.fromParent) setParentView(true);
+        STATE.ready = true;
+        STATE.lastRealTime = performance.now();
+    } catch (error) {
+        console.error(error);
         message.textContent = '场景初始化失败。请重新载入页面。';
         retry.onclick = () => location.reload();
         retry.hidden = false;

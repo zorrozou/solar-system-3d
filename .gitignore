@@ -36,3 +36,6 @@ node_modules/
 # Private deployment configuration and database exports
 /database.ini
 /db-backup/
+
+# Python browser regression helpers
+__pycache__/

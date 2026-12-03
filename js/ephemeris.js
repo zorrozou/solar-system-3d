@@ -11,6 +11,7 @@ import {
 
 const rotation = Rotation_EQJ_ECL();
 export const DAY = 86400000;
+export const LUNAR_SCALE = 4 / 0.00257;
 const terms = [
     '春分',
     '清明',
@@ -56,8 +57,7 @@ export function planetPosition(name, time) {
 
 export function moonOffset(time) {
     const v = sceneVector(GeoMoon(time));
-    const scale = 4 / 0.00257; // average Earth–Moon separation maps to 4 scene units
-    return { x: v.x * scale, y: v.y * scale, z: v.z * scale };
+    return { x: v.x * LUNAR_SCALE, y: v.y * LUNAR_SCALE, z: v.z * LUNAR_SCALE };
 }
 
 export function solarTerm(time) {

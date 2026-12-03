@@ -1,13 +1,17 @@
 import * as THREE from 'three';
-import { Observer, ObserverVector, RotationAxis, Vector, HelioVector } from '../lib/astronomy-2.1.19.js';
-import { orbitPoints } from './orbits.js';
+import { Observer, ObserverVector, RotationAxis, Vector, HelioVector, KM_PER_AU, Illumination } from '../lib/astronomy-2.1.19.js';
+import { orbitPoints, lunarOrbitPoints } from './orbits.js';
+import { updateMinorWorlds, updateMainBelt } from './minor-worlds.js';
+import { updateLunarEclipse } from './lunar-eclipse.js';
+import { updateSatellites } from './satellites.js';
+import { formatLightTime, syncObservationCaption } from './tracking.js';
 import { STATE } from './state.js';
 import { syncSurfaceTime } from './surface-light.js';
-import { astronomyTime, planetPosition, moonOffset, sceneVector, solarTerm, DAY } from './ephemeris.js';
+import { astronomyTime, planetPosition, moonOffset, sceneVector, solarTerm, DAY, LUNAR_SCALE } from './ephemeris.js';
 
 const pad = (n) => String(n).padStart(2, '0');
 let lastSecond;
-let orbitEpoch;
+let orbitEpoch, lunarEpoch;
 
 export function updateTimeDisplay() {
     const second = Math.floor(STATE.simTime / 1000);
@@ -58,15 +62,7 @@ export function updateSimulation(ms) {
         orient(STATE.sunMesh, STATE.sunMesh, 'Sun', time);
         STATE.sunMesh.material.uniforms.phase.value = (days % 3) / 3 * 2 * Math.PI;
     }
-    if (STATE.asteroidBelt) {
-        const positions = STATE.asteroidBelt.geometry.attributes.position;
-        for (let i = 0; i < positions.count; i++) {
-            const angle = STATE.asteroidAngles[i] + (days / STATE.asteroidPeriods[i]) * 2 * Math.PI;
-            positions.setX(i, Math.cos(angle) * STATE.asteroidDists[i]);
-            positions.setZ(i, -Math.sin(angle) * STATE.asteroidDists[i]);
-        }
-        positions.needsUpdate = true;
-    }
+    if (STATE.asteroidBelt) updateMainBelt(STATE.asteroidBelt, ms);
     for (const p of STATE.planets) {
         const pos = planetPosition(p.data.name, time);
         p.pivot.position.copy(pos);
@@ -77,13 +73,29 @@ export function updateSimulation(ms) {
     }
     if (STATE.moon) {
         const moon = STATE.moon;
-        moon.pivot.position.copy(STATE.earthPlanet.pivot.position).add(moonOffset(time));
+        const offset = moonOffset(time);
+        moon.pivot.position.copy(STATE.earthPlanet.pivot.position).add(offset);
+        moon.orbit.position.copy(STATE.earthPlanet.pivot.position);
+        moon.data.parentDistanceKm = Math.hypot(offset.x,offset.y,offset.z) * KM_PER_AU / LUNAR_SCALE;
+        const heliocentric = sceneVector(HelioVector('Moon', time));
+        moon.data.currentAU = Math.hypot(heliocentric.x,heliocentric.y,heliocentric.z);
+        // From Earth's centre. The fly-around camera can view a different hemisphere.
+        moon.data.illuminated = Illumination('Moon', time).phase_fraction;
+        const halfDay = Math.floor(ms / (DAY/2)) * DAY/2;
+        if (halfDay !== lunarEpoch) {
+            moon.orbit.geometry.setFromPoints(lunarOrbitPoints(halfDay));
+            moon.orbit.geometry.computeBoundingSphere();
+            lunarEpoch = halfDay;
+        }
         orient(moon.pivot, moon.mesh, 'Moon', time);
         moon.surface.sunDirection
-            .copy(sceneVector(HelioVector('Moon', time)))
+            .copy(heliocentric)
             .negate()
             .normalize();
+        moon.data.eclipse = updateLunarEclipse(moon.surface, offset, moon.data.parentDistanceKm, moon.data.currentAU);
     }
+    if (STATE.minorWorlds.length) updateMinorWorlds(STATE.minorWorlds, ms);
+    if (STATE.satellites.length) updateSatellites(STATE.satellites, time);
     // Each UTC month uses one deterministic osculating orbit, even after a seek.
     const date = time.date;
     const epoch = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1, 12);
@@ -95,9 +107,22 @@ export function updateSimulation(ms) {
         });
         orbitEpoch = epoch;
     }
-    const field = document.getElementById('current-distance');
-    if (field && STATE.trackTarget?.userData.currentAU != null) {
-        const text = STATE.trackTarget.userData.currentAU.toFixed(4) + ' AU';
-        if (field.textContent !== text) field.textContent = text;
+    syncObservationCaption();
+    const selected = STATE.trackTarget?.userData;
+    if (selected) {
+        if (selected.currentAU) {
+            writeReadout('current-distance',selected.currentAU.toFixed(4)+' AU');
+            writeReadout('light-time',formatLightTime(selected.currentAU));
+        }
+        if (selected.parentDistanceKm) writeReadout('parent-distance',Math.round(selected.parentDistanceKm).toLocaleString('en-US')+' km');
+        if (selected.name === 'Moon') {
+            writeReadout('phase-percent',(selected.illuminated*100).toFixed(1)+'%');
+            writeReadout('eclipse-state',selected.eclipse || '未进入地影');
+        }
     }
+}
+
+function writeReadout(id, text) {
+    const field = document.getElementById(id);
+    if (field && field.textContent !== text) field.textContent = text;
 }

@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { STATE } from './state.js';
-import { seededRandom } from './factories.js';
+import { createMinorWorlds, createMainBelt } from './minor-worlds.js';
+import { createSatellites } from './satellites.js';
 import { updateSimulation } from './time.js';
 import { makeSurface, sceneReady } from './textures.js';
-import { registerTarget } from './tracking.js';
+import { registerTarget, applyLayers } from './tracking.js';
 
 const bodyNames = ['Mercury', 'Venus', 'Earth', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto'];
 
@@ -75,7 +76,7 @@ export function createBodies(data) {
         );
         STATE.scene.add(line);
         STATE.orbitLines.push(line);
-        const label = registerTarget(pivot, radius, d, line);
+        const label = registerTarget(pivot, radius, d, line, mesh, surface);
         const planet = { pivot, mesh, label, surface, data: d };
         STATE.planets.push(planet);
         if (d.name === 'Earth') STATE.earthPlanet = planet;
@@ -90,44 +91,34 @@ export function createBodies(data) {
     STATE.scene.add(pivot);
     const dataMoon = {
         name: 'Moon',
+        parent: 'Earth',
+        orbital_period: 27.3217,
         name_cn: '月球',
+        modelNote: '月面使用 LRO 影像与 LOLA 测高。地影按日、地视圆盘交叠计算，食甚时的红铜色与亮度采用大气折射近似。',
+        sourceUrl:'https://svs.gsfc.nasa.gov/4720/',sourceLabel:'NASA 月面模型 ↗',
         radius: 1737.4,
         rotation_period: 27.3217,
         description: '月球是地球的天然卫星。月相由日、地、月三者的相对位置决定。',
     };
-    const label = registerTarget(pivot, radius, dataMoon);
-    STATE.moon = { pivot, mesh, label, surface: makeSurface(mesh, 'Moon') };
-    // ---- 小行星带（4000 颗） ----
-    const aPos = [];
-    const aColors = [];
-    const random = seededRandom(2026);
-    const aCount = 4000;
-    for (let i = 0; i < aCount; i++) {
-        const ar = (2.2 + random() * 1.1) * 30 + 10;
-        const at = random() * Math.PI * 2;
-        aPos.push(Math.cos(at) * ar, (random() - 0.5) * 3, -Math.sin(at) * ar);
-        STATE.asteroidAngles.push(at);
-        const auDist = (ar - 10) / 30;
-        STATE.asteroidPeriods.push(Math.pow(auDist, 1.5) * 365.25);
-        // 颜色：碳质暗黑 / 硅质偏褐 / 金属偏亮
-        const aColorRand = random();
-        if (aColorRand < 0.5) {
-            aColors.push(0.35, 0.33, 0.3);
-        } else if (aColorRand < 0.8) {
-            aColors.push(0.5, 0.42, 0.35);
-        } else {
-            aColors.push(0.6, 0.58, 0.55);
-        }
-        STATE.asteroidDists.push(ar);
+    const surface = makeSurface(mesh, 'Moon');
+    const orbit = new THREE.LineLoop(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({
+        color: 0x7fabae, opacity: .5, transparent:true,
+    }));
+    STATE.scene.add(orbit);
+    const label = registerTarget(pivot, radius, dataMoon, orbit, mesh, surface);
+    STATE.moon = { pivot, mesh, label, orbit, surface, data:dataMoon };
+    STATE.minorWorlds = createMinorWorlds();
+    for (const body of STATE.minorWorlds) {
+        STATE.scene.add(body.pivot, body.orbit);
+        body.label = registerTarget(body.pivot, body.radius, body.data, body.orbit, body.mesh, body.surface);
     }
-    const aGeo = new THREE.BufferGeometry();
-    aGeo.setAttribute('position', new THREE.Float32BufferAttribute(aPos, 3));
-    aGeo.setAttribute('color', new THREE.Float32BufferAttribute(aColors, 3));
-    STATE.asteroidBelt = new THREE.Points(
-        aGeo,
-        new THREE.PointsMaterial({ size: 0.3, transparent: true, opacity: 0.6, vertexColors: true })
-    );
+    STATE.satellites = createSatellites(STATE.scene, STATE.planets);
+    for (const body of STATE.satellites) {
+        body.label = registerTarget(body.pivot, body.radius, body.data, body.orbit, body.mesh, body.surface);
+    }
+    STATE.asteroidBelt = createMainBelt();
     STATE.scene.add(STATE.asteroidBelt);
+    applyLayers();
 
     updateSimulation(STATE.simTime);
     sceneReady();

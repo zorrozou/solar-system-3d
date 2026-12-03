@@ -7,6 +7,8 @@ export const SPEED_LABELS = ['1秒=1秒', '1秒=1分', '1秒=10分', '1秒=1时'
 export const STATE = {
     // Three.js 核心对象
     scene: null,
+    ready: false,
+    observeFromParent: false,
     camera: null,
     renderer: null,
     controls: null,
@@ -21,9 +23,11 @@ export const STATE = {
     earthPlanet: null,       // 缓存地球引用，避免每帧 O(n) 扫描
     orbitLines: [],
     asteroidBelt: null,
-    asteroidAngles: [],
-    asteroidPeriods: [],
-    asteroidDists: [],
+    minorWorlds: [],
+    satellites: [],
+    region: 'inner',
+    regionAnchor: null,
+    layers: { labels: true, orbits: true, belt: true },
 
     // 时间
     simTime: Date.now(),
@@ -32,6 +36,7 @@ export const STATE = {
 
     // 速率
     speedMultiplier: 1,
+    timeDirection: 1,
     currentSpeedIndex: 0,
 
     // 视角跟踪

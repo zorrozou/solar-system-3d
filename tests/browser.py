@@ -1,4 +1,5 @@
 """Run against a deployed instance with Python Playwright and Chrome."""
+from browser_controls import blank_area, choose_body, interior_view_url
 import argparse
 from playwright.sync_api import sync_playwright
 
@@ -26,7 +27,7 @@ with sync_playwright() as playwright:
     if args.faults:
         page.route('**/api/planets.php', lambda route: route.fulfill(status=503, body='{}'), times=1)
         page.route('**/textures/detail/Moon.webp*', lambda route: route.abort())
-    page.goto(args.url, wait_until='domcontentloaded', timeout=70000)
+    page.goto(interior_view_url(args.url), wait_until='domcontentloaded', timeout=70000)
     if args.faults:
         page.locator('#retry-load').click()
 
@@ -63,8 +64,7 @@ with sync_playwright() as playwright:
     assert page.locator('#sim-date').inner_text() == '2024-02-29'
     assert page.locator('#sim-time').inner_text() == '10:20:30'
 
-    picker = page.locator('#body-picker')
-    picker.select_option('Moon')
+    choose_body(page, 'Moon', args.mobile)
     assert '1737.4' in page.locator('#planet-info').inner_text().replace(',', '')
     if args.faults:
         page.wait_for_function("document.querySelector('#texture-status').textContent.includes('已保留预览')")
@@ -74,7 +74,7 @@ with sync_playwright() as playwright:
         page.wait_for_function("performance.getEntriesByType('resource').some(e=>e.name.includes('/detail/Moon.webp'))")
     page.wait_for_function("""import('/solar-system/js/state.js').then(({STATE:s}) =>
         s.moon.mesh.material.normalMap && s.moon.mesh.geometry.parameters.widthSegments === 128)""")
-    picker.select_option('Earth')
+    choose_body(page, 'Earth', args.mobile)
     page.wait_for_function("""import('/solar-system/js/state.js').then(({STATE:s})=>
         s.earthPlanet.surface.clouds.visible && s.earthPlanet.surface.layerMap)""")
     if args.mobile:
@@ -83,16 +83,15 @@ with sync_playwright() as playwright:
         click('#body-info-toggle')
         assert not page.locator('#body-details').is_visible()
     assert 'AU' in page.locator('#current-distance').inner_text()
-    picker.select_option('Sun')
+    choose_body(page, 'Sun', args.mobile)
     assert page.evaluate("import('/solar-system/js/state.js').then(({STATE})=>STATE.trackTarget===STATE.sunMesh)")
-    point = page.evaluate("""() => {for(let y=innerHeight*.45;y<innerHeight*.78;y+=15)
-        for(let x=10;x<innerWidth-10;x+=25) if(document.elementFromPoint(x,y)?.tagName==='CANVAS')return {x,y}}""")
+    x, y = blank_area(page)
     if args.mobile:
-        page.touchscreen.tap(point['x'],point['y'])
+        page.touchscreen.tap(x, y)
     else:
-        page.mouse.click(point['x'],point['y'])
+        page.mouse.click(x, y)
     assert page.locator('#info-panel').is_hidden()
-    picker.select_option('Pluto')
+    choose_body(page, 'Pluto', args.mobile)
     click('#overview')
     assert page.locator('#info-panel').is_hidden()
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')

@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { OrbitControls } from '../lib/OrbitControls.module.js';
 import { registerTarget } from './tracking.js';
 import { STATE } from './state.js';
-import { seededRandom } from './factories.js';
+import { addStarField } from './sky.js';
 
 import { createSun } from './sun.js';
 
@@ -17,7 +17,7 @@ export function initScene() {
 
     // ---- 场景与相机 ----
     STATE.scene = new THREE.Scene();
-    STATE.camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 30000);
+    STATE.camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.1, 90000);
     STATE.camera.position.set(26, 52, 98);
 
     // ---- 渲染器 ----
@@ -35,7 +35,7 @@ export function initScene() {
     STATE.controls.dampingFactor = 0.08;
     STATE.controls.rotateSpeed = 0.8;
     STATE.controls.minDistance = 5;
-    STATE.controls.maxDistance = 15000;
+    STATE.controls.maxDistance = 42000;
 
     STATE.controls.addEventListener('start', function () {
         STATE.isDragging = true;
@@ -55,24 +55,7 @@ export function initScene() {
     const sunLight = new THREE.PointLight(0xfff8ed, 3.6, 0, 0);
     STATE.scene.add(sunLight);
 
-    // ---- 星空（10000 颗，多色） ----
-    const sGeo = new THREE.BufferGeometry();
-    const sPos = [];
-    const sColors = [];
-    const random=seededRandom(112358);
-    for (let i=0;i<6200;i++) {
-        const radius=6000+random()*2400;
-        const lon=random()*2*Math.PI;
-        let z=2*random()-1;
-        if(i<2300) z=(random()+random()+random()-1.5)*.25;
-        const c=Math.sqrt(1-z*z), x=c*Math.cos(lon), y=c*Math.sin(lon);
-        sPos.push(radius*x,radius*(.46*y+.888*z),radius*(.888*y-.46*z));
-        const brightness=.08+.62*random()**4, hue=random();
-        sColors.push(brightness*(hue>.8?.74:1),brightness*.91,brightness*(hue<.15?.73:1));
-    }
-    sGeo.setAttribute('position', new THREE.Float32BufferAttribute(sPos, 3));
-    sGeo.setAttribute('color', new THREE.Float32BufferAttribute(sColors, 3));
-    STATE.scene.add(new THREE.Points(sGeo, new THREE.PointsMaterial({ size: 1.4, vertexColors: true, transparent:true, opacity:.82 })));
+    addStarField(STATE.scene, STATE.renderer.getPixelRatio()).catch(error => console.warn(error.message));
 
     // ---- 太阳本体 ----
     STATE.sunMesh = createSun(5);
