@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { addAtmosphere } from './factories.js';
 import { makeRings } from './rings.js';
+import { lunarEclipseFragment } from './lunar-eclipse.js';
 
 // Polar / equatorial radius, with a separate shell only on bodies where it is visible.
 const models = {
@@ -71,6 +72,11 @@ export function buildSurface(surface) {
         bodyRadius: { value: radius },
         reliefRange: { value: profile.relief || 0 },
     };
+    if (name === 'Moon') {
+        uniforms.terrestrialShadow = { value: 0 };
+        uniforms.lunarEarthKm = { value: new THREE.Vector3() };
+        uniforms.lunarSunKm = { value: 149597870.7 };
+    }
     surface.uniforms = uniforms;
     surface.tint = profile.tint || 0xffffff;
     if (profile.air) addAtmosphere(mesh, ...profile.air, surface.sunDirection);
@@ -178,6 +184,7 @@ export function buildSurface(surface) {
             : '';
         shader.fragmentShader =
             `${varyings}
+            ${name === 'Moon' ? lunarEclipseFragment : ''}
             uniform vec3 solarDirection;
             uniform sampler2D layers,ringProfile;
             uniform vec2 ringBounds;
@@ -191,7 +198,9 @@ export function buildSurface(surface) {
                 .replace('#include <lights_fragment_begin>', light)
                 .replace(
                     '#include <opaque_fragment>',
-                    cityLight + '\n' + air + '\n#include <opaque_fragment>',
+                    cityLight + '\n' + air
+                    + (name === 'Moon' ? '\noutgoingLight *= lunarShadowFilter(vBodyPoint,solarDirection);' : '')
+                    + '\n#include <opaque_fragment>',
                 );
     };
 }
