@@ -25,14 +25,29 @@ export function selectBody(name) {
     }
     const { pivot, radius, data, orbit } = target;
     STATE.trackTarget = pivot;
-    STATE.trackOffset = new THREE.Vector3(5, 2.5, 5).multiplyScalar(radius);
+    if (STATE.asteroidBelt) STATE.asteroidBelt.visible = false;
+    // Start on the illuminated side with a terminator in frame. After arrival the
+    // visitor can orbit freely and the existing tracking offset stays in world space.
+    const light = (data.name === 'Moon' ? STATE.moon?.surface :
+        STATE.planets.find(body => body.pivot === pivot)?.surface)?.sunDirection;
+    const north = new THREE.Vector3(0, 1, 0).applyQuaternion(pivot.quaternion);
+    let angle = new THREE.Vector3(.66,.31,1).normalize();
+    if (light) {
+        const side = new THREE.Vector3().crossVectors(light,north);
+        if (side.lengthSq() < .0001) side.crossVectors(light,new THREE.Vector3(0,0,1));
+        side.normalize();
+        angle.copy(light).multiplyScalar(.74).addScaledVector(side,.80).addScaledVector(north,.32).normalize();
+    }
+    const wide = data.name === 'Saturn' || data.name === 'Uranus';
+    const distance = (wide ? 5.35 : 4.2) / Math.min(1, STATE.camera.aspect * (wide ? 1.10 : 1.52));
+    STATE.trackOffset = angle.multiplyScalar(radius * distance);
     STATE.flyStart = { cam: STATE.camera.position.clone(), target: STATE.controls.target.clone() };
     STATE.flyProgress = 0;
     STATE.isFlying = true;
     STATE.controls.minDistance = radius * 1.5;
     STATE.orbitLines.forEach((line) => {
-        line.material.color.set(line === orbit ? 0x60a5fa : 0x334455);
-        line.material.opacity = line === orbit ? 0.8 : 0.12;
+        line.material.color.set(line === orbit ? 0x929ca3 : 0x334455);
+        line.material.opacity = line === orbit ? 0.28 : 0.065;
     });
     byId('body-picker').value = name;
     byId('info-panel').hidden = false;
@@ -68,6 +83,7 @@ export function selectBody(name) {
 }
 export function stopTrack() {
     STATE.trackTarget = null;
+    if (STATE.asteroidBelt) STATE.asteroidBelt.visible = true;
     STATE.trackOffset = null;
     STATE.isFlying = false;
     STATE.controls.minDistance = 5;

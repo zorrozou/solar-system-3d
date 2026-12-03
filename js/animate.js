@@ -8,7 +8,6 @@ import { updateSimulation, updateTimeDisplay } from './time.js';
 
 const v = new THREE.Vector3();
 let lastPose = NaN;
-let lastCoronaTime;
 const endTime = new Date(2101, 0, 1).getTime() - 1;
 
 // Labels share one overlay. Keep the projected X coordinate and move crowded
@@ -67,19 +66,6 @@ export function animate() {
         lastPose = STATE.simTime;
     }
 
-    // The corona is decorative, but revisiting a date must also reproduce its appearance.
-    if (STATE.corona && lastCoronaTime !== STATE.simTime) {
-        lastCoronaTime = STATE.simTime;
-        const { mesh, directions, rates, offsets } = STATE.corona;
-        const positions = mesh.geometry.attributes.position;
-        const seconds = STATE.simTime / 1000;
-        for (let i = 0; i < positions.count; i++) {
-            const r = 5.2 + ((offsets[i] + seconds * rates[i]) % 6.8);
-            positions.setXYZ(i, directions[i * 3] * r, directions[i * 3 + 1] * r, directions[i * 3 + 2] * r);
-        }
-        positions.needsUpdate = true;
-    }
-
     if (STATE.trackTarget && !STATE.isDragging) {
         const pos = STATE.trackTarget.position;
         v.copy(pos).add(STATE.trackOffset);
@@ -105,12 +91,12 @@ export function animate() {
             v.project(STATE.camera);
             const visible = Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05 && Math.abs(v.z) <= 1;
             label.hidden =
-                !visible ||
+                !!STATE.trackTarget || !visible ||
                 !placeLabel(label, ((v.x + 1) * innerWidth) / 2, ((1 - v.y) * innerHeight) / 2, occupied);
             if (surface) {
                 const dist = STATE.camera.position.distanceTo(pivot.position);
                 const threshold = Math.max(4, height * (surface.near ? 18 : 14));
-                detailLevel(surface, visible && dist < threshold);
+                detailLevel(surface, (visible || STATE.trackTarget === pivot) && dist < threshold);
             }
         }
         for (const p of STATE.planets)

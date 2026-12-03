@@ -25,7 +25,7 @@ with sync_playwright() as playwright:
             'offline': False, 'latency': 140, 'downloadThroughput': 180000, 'uploadThroughput': 90000})
     if args.faults:
         page.route('**/api/planets.php', lambda route: route.fulfill(status=503, body='{}'), times=1)
-        page.route('**/textures/detail/Moon.webp', lambda route: route.abort())
+        page.route('**/textures/detail/Moon.webp*', lambda route: route.abort())
     page.goto(args.url, wait_until='domcontentloaded', timeout=70000)
     if args.faults:
         page.locator('#retry-load').click()
@@ -72,7 +72,16 @@ with sync_playwright() as playwright:
             STATE.moon.mesh.material.map===STATE.moon.surface.preview && !!STATE.moon.surface.preview)""")
     else:
         page.wait_for_function("performance.getEntriesByType('resource').some(e=>e.name.includes('/detail/Moon.webp'))")
+    page.wait_for_function("""import('/solar-system/js/state.js').then(({STATE:s}) =>
+        s.moon.mesh.material.normalMap && s.moon.mesh.geometry.parameters.widthSegments === 128)""")
     picker.select_option('Earth')
+    page.wait_for_function("""import('/solar-system/js/state.js').then(({STATE:s})=>
+        s.earthPlanet.surface.clouds.visible && s.earthPlanet.surface.layerMap)""")
+    if args.mobile:
+        click('#body-info-toggle')
+        assert page.locator('#body-details').is_visible()
+        click('#body-info-toggle')
+        assert not page.locator('#body-details').is_visible()
     assert 'AU' in page.locator('#current-distance').inner_text()
     picker.select_option('Sun')
     assert page.evaluate("import('/solar-system/js/state.js').then(({STATE})=>STATE.trackTarget===STATE.sunMesh)")

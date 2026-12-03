@@ -80,3 +80,16 @@ button:focus-visible, input:focus-visible, select:focus-visible, summary:focus-v
   .key-hints, .hint { display: none; }
   #controls { bottom: 4px; }
 }
+
+#body-info-toggle { display:none; }
+@media (max-width:760px) {
+  #info-panel { display:grid; grid-template-columns:1fr auto; align-items:center; gap:4px 12px; width:auto; max-width:calc(100vw - 16px); }
+  #info-panel h2 { margin:0; font-size:16px; }
+  #body-info-toggle { display:block; padding:6px 8px; min-height:32px; color:var(--journal-brass); font:12px var(--journal-sans); border:1px solid var(--journal-line); border-radius:3px; background:#20241f; }
+  #body-details { grid-column:1 / -1; }
+  #body-info-toggle[aria-expanded=false] + #body-details { display:none; }
+}
+@media (max-width:760px) and (max-height:680px) {
+  body:has(#info-panel:not([hidden])) #time-panel { display:flex; align-items:baseline; gap:6px; }
+  body:has(#info-panel:not([hidden])) #time-panel :is(#zone,#season-info) { display:none; }
+}

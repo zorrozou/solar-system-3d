@@ -8,6 +8,10 @@ import { stopTrack, selectBody } from './tracking.js';
 
 // Bind controls once after the renderer exists.
 export function initUI() {
+    const infoToggle = document.getElementById('body-info-toggle');
+    infoToggle.addEventListener('click', () => {
+        infoToggle.setAttribute('aria-expanded', String(infoToggle.getAttribute('aria-expanded') !== 'true'));
+    });
     const ids = ['year', 'month', 'day', 'hour', 'minute', 'second'];
     document.getElementById('body-picker').addEventListener('change', (ev) => selectBody(ev.target.value));
     document.getElementById('overview').addEventListener('click', stopTrack);

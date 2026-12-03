@@ -1,11 +1,6 @@
 import * as THREE from 'three';
 import { STATE } from './state.js';
-import {
-    createSaturnRingTexture,
-    createUranusRingTexture,
-    addAtmosphere,
-    seededRandom,
-} from './factories.js';
+import { seededRandom } from './factories.js';
 import { updateSimulation } from './time.js';
 import { makeSurface, sceneReady } from './textures.js';
 import { registerTarget } from './tracking.js';
@@ -45,12 +40,9 @@ export function createBodies(data) {
         const radius = Math.max(0.45, 1.25 * Math.pow(d.radius / 6371, 0.53));
         const pivot = new THREE.Object3D();
         const mat = new THREE.MeshPhongMaterial({ color: d.color || 0x888888, shininess: 5 });
-        const mesh = new THREE.Mesh(new THREE.SphereGeometry(radius, 64, 48), mat);
+        const mesh = new THREE.Mesh(new THREE.SphereGeometry(radius, 40, 28), mat);
         pivot.add(mesh);
         const surface = makeSurface(mesh, d.name);
-        if (d.name === 'Earth') addAtmosphere(mesh, radius, 0x4488ff);
-        if (d.name === 'Venus') addAtmosphere(mesh, radius, 0xffcc66);
-        if (d.name === 'Mars') addAtmosphere(mesh, radius, 0xff6633);
         // ---- 自转轴指示器 ----
         const axisLength = radius * 1.15;
         const axisGeometry = new THREE.CylinderGeometry(0.003, 0.003, axisLength * 2, 8);
@@ -63,46 +55,18 @@ export function createBodies(data) {
         pivot.add(axisMesh);
 
         const northPole = new THREE.Mesh(
-            new THREE.SphereGeometry(0.03, 8, 8),
-            new THREE.MeshBasicMaterial({ color: 0xaaaaaa })
+            new THREE.SphereGeometry(radius * .012, 8, 8),
+            new THREE.MeshBasicMaterial({ color: 0x8e9399 })
         );
         northPole.position.y = axisLength;
         axisMesh.add(northPole);
 
         const southPole = new THREE.Mesh(
-            new THREE.SphereGeometry(0.025, 8, 8),
+            new THREE.SphereGeometry(radius * .009, 8, 8),
             new THREE.MeshBasicMaterial({ color: 0x666666 })
         );
         southPole.position.y = -axisLength;
         axisMesh.add(southPole);
-
-        // ---- 土星环、天王星环 ----
-        if (d.name === 'Saturn') {
-            const ring = new THREE.Mesh(
-                new THREE.RingGeometry(radius * 1.3, radius * 2.2, 128),
-                new THREE.MeshBasicMaterial({
-                    map: createSaturnRingTexture(),
-                    side: THREE.DoubleSide,
-                    transparent: true,
-                    opacity: 0.9,
-                })
-            );
-            ring.rotation.x = Math.PI / 2;
-            mesh.add(ring);
-        }
-        if (d.name === 'Uranus') {
-            const uRing = new THREE.Mesh(
-                new THREE.RingGeometry(radius * 1.4, radius * 1.7, 32),
-                new THREE.MeshBasicMaterial({
-                    map: createUranusRingTexture(),
-                    side: 2,
-                    transparent: true,
-                    opacity: 0.6,
-                })
-            );
-            uRing.rotation.x = Math.PI / 2;
-            mesh.add(uRing);
-        }
 
         STATE.scene.add(pivot);
         const line = new THREE.LineLoop(
@@ -119,7 +83,7 @@ export function createBodies(data) {
     const pivot = new THREE.Object3D();
     const radius = 0.34;
     const mesh = new THREE.Mesh(
-        new THREE.SphereGeometry(radius, 48, 32),
+        new THREE.SphereGeometry(radius, 40, 28),
         new THREE.MeshPhongMaterial({ color: 0xaaaaaa })
     );
     pivot.add(mesh);

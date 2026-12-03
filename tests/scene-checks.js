@@ -77,6 +77,8 @@ async () => {
     moon.mesh.layers.enable(5);
     light.layers.enable(5);
     const map = material.map;
+    const terrainNormals = material.normalMap;
+    material.normalMap = null; // isolate ephemeris from measured crater slopes and displacement
     material.map = null;
     material.color.set(0xffffff);
     material.needsUpdate = true;
@@ -93,6 +95,7 @@ async () => {
     renderer.setClearColor(previousColor,previousAlpha);
     targetImage.dispose();
     material.map = map;
+    material.normalMap = terrainNormals;
     material.needsUpdate = true;
     moon.mesh.layers.disable(5);
     light.layers.disable(5);

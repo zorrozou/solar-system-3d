@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Observer, ObserverVector, RotationAxis, Vector, HelioVector } from '../lib/astronomy-2.1.19.js';
 import { orbitPoints } from './orbits.js';
 import { STATE } from './state.js';
+import { syncSurfaceTime } from './surface-light.js';
 import { astronomyTime, planetPosition, moonOffset, sceneVector, solarTerm, DAY } from './ephemeris.js';
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -55,7 +56,7 @@ export function updateSimulation(ms) {
     const days = (ms - Date.UTC(2000, 0, 1, 12)) / DAY;
     if (STATE.sunMesh) {
         orient(STATE.sunMesh, STATE.sunMesh, 'Sun', time);
-        STATE.sunMesh.scale.setScalar(1 + Math.sin(days * 0.5) * 0.02);
+        STATE.sunMesh.material.uniforms.phase.value = (days % 3) / 3 * 2 * Math.PI;
     }
     if (STATE.asteroidBelt) {
         const positions = STATE.asteroidBelt.geometry.attributes.position;
@@ -72,6 +73,7 @@ export function updateSimulation(ms) {
         p.data.currentAU = pos.au;
         p.surface.sunDirection.copy(pos).negate().normalize();
         orient(p.pivot, p.mesh, p.data.name, time);
+        syncSurfaceTime(p.surface, days);
     }
     if (STATE.moon) {
         const moon = STATE.moon;

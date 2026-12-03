@@ -14,7 +14,6 @@ export const STATE = {
     // 太阳
     sunMesh: null,
     sunLabel: null,
-    corona: null,            // { mesh, vels, count } —— 替代原 window._corona
 
     // 行星 / 月球 / 小行星
     planets: [],

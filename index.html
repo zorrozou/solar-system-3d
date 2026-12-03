@@ -10,7 +10,7 @@
     <meta name="theme-color" content="#141614">
     <link rel="stylesheet" href="/home-orbit/type/han-v1.css">
   <link rel="stylesheet" href="./journal/parallax.css?v=han-1">
-    <link rel="stylesheet" href="./journal/observatory.css">
+    <link rel="stylesheet" href="./journal/observatory.css?v=9">
 </head>
 <body>
     <header class="px-mast">
@@ -56,8 +56,11 @@
 
     <aside id="info-panel" class="readout" aria-labelledby="planet-name" hidden>
         <h2 id="planet-name"></h2>
+        <button type="button" id="body-info-toggle" aria-expanded="false" aria-controls="body-details">天体资料</button>
+        <div id="body-details">
         <div id="planet-info"></div>
-        <small class="data-source">位置与月相 · Astronomy Engine 2.1.19<br>物理资料与卫星数 · <a href="https://ssd.jpl.nasa.gov/planets/phys_par.html" target="_blank" rel="noopener">JPL 物理参数</a> / <a href="https://ssd.jpl.nasa.gov/sats/discovery.html" target="_blank" rel="noopener">卫星名录</a><br>资料核对日期 2026-11-03</small>
+        <small class="data-source">位置与月相 · Astronomy Engine 2.1.19<br>物理资料与卫星数 · <a href="https://ssd.jpl.nasa.gov/planets/phys_par.html" target="_blank" rel="noopener">JPL 物理参数</a> / <a href="https://ssd.jpl.nasa.gov/sats/discovery.html" target="_blank" rel="noopener">卫星名录</a><br>资料核对日期 2026-11-03<br>地形 · <a href="https://svs.gsfc.nasa.gov/4720/" target="_blank" rel="noopener">NASA 月球 LRO</a> / <a href="https://astrogeology.usgs.gov/search/map/mercury_messenger_global_dem_665m" target="_blank" rel="noopener">水星 MESSENGER</a> / <a href="https://pds-geosciences.wustl.edu/missions/mgs/megdr.html" target="_blank" rel="noopener">火星 MOLA</a></small>
+        </div>
     </aside>
 
     <div class="hint">点击行星名查看详情 · 拖动旋转 · 双指缩放 · 空格暂停 · 天体大小与距离采用示意比例</div>
@@ -77,23 +80,26 @@
 {
     "imports": {
         "three": "/solar-system/lib/three.module.js",
-        "/solar-system/js/animate.js": "/solar-system/js/animate.js?v=8.1.0",
-        "/solar-system/js/bodies.js": "/solar-system/js/bodies.js?v=8.1.0",
-        "/solar-system/js/calendar.js": "/solar-system/js/calendar.js?v=8.1.0",
-        "/solar-system/js/ephemeris.js": "/solar-system/js/ephemeris.js?v=8.1.0",
-        "/solar-system/js/factories.js": "/solar-system/js/factories.js?v=8.1.0",
-        "/solar-system/js/orbits.js": "/solar-system/js/orbits.js?v=8.1.0",
-        "/solar-system/js/scene-setup.js": "/solar-system/js/scene-setup.js?v=8.1.0",
-        "/solar-system/js/state.js": "/solar-system/js/state.js?v=8.1.0",
-        "/solar-system/js/textures.js": "/solar-system/js/textures.js?v=8.1.0",
-        "/solar-system/js/time.js": "/solar-system/js/time.js?v=8.1.0",
-        "/solar-system/js/tracking.js": "/solar-system/js/tracking.js?v=8.1.0",
-        "/solar-system/js/ui.js": "/solar-system/js/ui.js?v=8.1.0"
+        "/solar-system/js/animate.js": "/solar-system/js/animate.js?v=9.0.0",
+        "/solar-system/js/bodies.js": "/solar-system/js/bodies.js?v=9.0.0",
+        "/solar-system/js/calendar.js": "/solar-system/js/calendar.js?v=9.0.0",
+        "/solar-system/js/ephemeris.js": "/solar-system/js/ephemeris.js?v=9.0.0",
+        "/solar-system/js/factories.js": "/solar-system/js/factories.js?v=9.0.0",
+        "/solar-system/js/orbits.js": "/solar-system/js/orbits.js?v=9.0.0",
+        "/solar-system/js/scene-setup.js": "/solar-system/js/scene-setup.js?v=9.0.0",
+        "/solar-system/js/state.js": "/solar-system/js/state.js?v=9.0.0",
+        "/solar-system/js/sun.js": "/solar-system/js/sun.js?v=9.0.0",
+        "/solar-system/js/rings.js": "/solar-system/js/rings.js?v=9.0.0",
+        "/solar-system/js/surface-light.js": "/solar-system/js/surface-light.js?v=9.0.0",
+        "/solar-system/js/textures.js": "/solar-system/js/textures.js?v=9.0.0",
+        "/solar-system/js/time.js": "/solar-system/js/time.js?v=9.0.0",
+        "/solar-system/js/tracking.js": "/solar-system/js/tracking.js?v=9.0.0",
+        "/solar-system/js/ui.js": "/solar-system/js/ui.js?v=9.0.0"
     }
 }
     </script>
     <script type="module">
-        import('/solar-system/js/main.js?v=8.1.0').catch(() => {
+        import('/solar-system/js/main.js?v=9.0.0').catch(() => {
             document.getElementById('loading-message').textContent = '演示程序未能加载。请检查网络后重试。';
             const retry = document.getElementById('retry-load');
             retry.onclick = () => location.reload();

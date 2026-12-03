@@ -14,7 +14,7 @@ with sync_playwright() as p:
     page.on('console', lambda msg: errors.append(msg.text) if 'shader error' in msg.text.lower() else None)
     page.route('**/lib/astronomy-2.1.19.js', lambda route: route.abort(), times=1)
     for tier in ['preview', 'detail']:
-        page.route(f'**/textures/{tier}/Moon.webp', lambda route: route.abort(), times=1)
+        page.route(f'**/textures/{tier}/Moon.webp*', lambda route: route.abort(), times=1)
     page.goto(sys.argv[1], wait_until='domcontentloaded')
     page.wait_for_function("document.querySelector('#loading-message').textContent.includes('程序未能加载')")
     page.locator('#retry-load').click()
