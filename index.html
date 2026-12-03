@@ -5,121 +5,42 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="mobile-web-app-capable" content="yes">
-    <title>3D 太阳系 - Zorro's Space</title>
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🪐</text></svg>">
-    <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
-        html, body { width: 100%; height: 100%; overflow: hidden; }
-        body { font-family: -apple-system, 'Noto Sans SC', sans-serif; background: #000; color: #fff; }
-        #canvas-container { width: 100vw; height: 100vh; cursor: grab; touch-action: none; }
-        #canvas-container:active { cursor: grabbing; }
-        
-        /* 左上角工具栏 */
-        .toolbar { position: fixed; top: 12px; left: 12px; z-index: 20; display: flex; flex-direction: column; gap: 8px; }
-        .toolbar-row { display: flex; gap: 8px; }
-        .toolbar-btn { padding: 8px 14px; background: rgba(0,0,0,0.6); border: 1px solid rgba(255,255,255,0.15); border-radius: 18px; color: rgba(255,255,255,0.7); text-decoration: none; font-size: 13px; cursor: pointer; }
-        .toolbar-btn:hover { background: rgba(255,255,255,0.1); color: #fff; }
-        .toolbar-btn.active { background: rgba(96,165,250,0.3); color: #60a5fa; border-color: #60a5fa; }
-        
-        /* 时间显示面板 - 放在工具栏下方 */
-        #time-panel { background: rgba(8,10,20,0.85); border-radius: 12px; padding: 8px 14px; text-align: left; }
-        #sim-time { font-size: 16px; font-weight: 600; color: #60a5fa; }
-        #sim-date { font-size: 12px; color: rgba(255,255,255,0.6); margin-top: 2px; }
-        
-        /* 时间调整面板 */
-        #time-adjust { position: fixed; top: 120px; left: 12px; background: rgba(8,10,20,0.9); border-radius: 12px; padding: 12px 16px; z-index: 20; display: none; flex-direction: column; gap: 10px; min-width: 200px; }
-        #time-adjust.show { display: flex; }
-        .time-row { display: flex; align-items: center; gap: 6px; justify-content: flex-start; }
-        .time-row label { color: rgba(255,255,255,0.6); font-size: 12px; min-width: 24px; }
-        .time-row input { width: 50px; padding: 4px 6px; border: 1px solid rgba(255,255,255,0.2); border-radius: 6px; background: rgba(0,0,0,0.3); color: #fff; font-size: 14px; text-align: center; }
-        .time-row input:focus { outline: none; border-color: #60a5fa; }
-        #apply-time { padding: 6px 16px; background: #60a5fa; border: none; border-radius: 6px; color: #fff; font-size: 12px; cursor: pointer; margin-top: 4px; }
-        #apply-time:hover { background: #3b82f6; }
-        
-        #info-panel { position: fixed; top: 12px; right: 12px; background: rgba(8,10,20,0.92); padding: 18px; border-radius: 14px; width: 280px; max-width: calc(100vw - 24px); max-height: calc(100vh - 80px); overflow-y: auto; z-index: 21; }
-        #planet-name { font-size: 18px; font-weight: 600; background: linear-gradient(135deg, #60a5fa, #a78bfa); -webkit-background-clip: text; -webkit-text-fill-color: transparent; margin-bottom: 10px; }
-        .stat { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid rgba(255,255,255,0.06); font-size: 12px; }
-        .stat-label { color: rgba(255,255,255,0.5); }
-        .stat-value { color: #fff; font-weight: 500; }
-        .planet-desc { margin-top: 10px; color: rgba(255,255,255,0.6); line-height: 1.5; font-size: 12px; }
-        
-        .loading { position: fixed; top: 50%; left: 50%; transform: translate(-50%,-50%); font-size: 16px; color: rgba(255,255,255,0.5); z-index: 100; }
-        .loading.error { color: #ff6b6b; }
-        
-        .hint { position: fixed; bottom: 86px; left: 50%; transform: translateX(-50%); color: rgba(255,255,255,0.3); font-size: 11px; z-index: 10; pointer-events: none; text-align: center; }
-        
-        .planet-label { pointer-events: auto; }
-        
-        /* 底部控制面板 - 滑块式 */
-        #controls { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: rgba(8,10,20,0.85); padding: 12px 20px; border-radius: 24px; z-index: 10; display: flex; align-items: center; gap: 12px; }
-        
-        #speed-label { font-size: 12px; color: rgba(255,255,255,0.6); min-width: 60px; }
-        #speed-value { font-size: 14px; font-weight: 600; color: #60a5fa; min-width: 80px; text-align: center; }
-        
-        #speed-slider { width: 180px; height: 6px; -webkit-appearance: none; background: rgba(255,255,255,0.15); border-radius: 3px; outline: none; }
-        #speed-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: #60a5fa; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.3); }
-        #speed-slider::-moz-range-thumb { width: 20px; height: 20px; border-radius: 50%; background: #60a5fa; cursor: pointer; border: none; }
-        
-        #pause-btn { padding: 8px 16px; background: rgba(255,255,255,0.1); border: 1px solid rgba(255,255,255,0.3); color: white; border-radius: 8px; cursor: pointer; font-size: 13px; }
-        #pause-btn:hover { background: rgba(255,255,255,0.2); }
-        
-        .key-hints { position: fixed; bottom: 8px; left: 8px; color: rgba(255,255,255,0.3); font-size: 10px; z-index: 5; line-height: 1.5; }
-        
-        /* 移动端适配 */
-        @media (max-width: 600px) {
-            .toolbar { top: 8px; left: 8px; gap: 6px; }
-            .toolbar-btn { padding: 6px 10px; font-size: 11px; }
-            #time-panel { padding: 6px 10px; }
-            #sim-time { font-size: 14px; }
-            #sim-date { font-size: 11px; }
-            #time-adjust { top: 100px; left: 8px; min-width: 180px; }
-            #info-panel { width: calc(100vw - 16px); left: 8px; right: 8px; top: auto; bottom: 90px; padding: 12px; max-height: 35vh; }
-            #controls { bottom: 12px; padding: 10px 14px; gap: 10px; }
-            #speed-slider { width: 120px; }
-            #speed-label { font-size: 11px; min-width: 50px; }
-            #speed-value { font-size: 12px; min-width: 70px; }
-            .hint { bottom: 76px; font-size: 10px; }
-            .key-hints { display: none; }
-        }
-        
-        @media (max-width: 380px) {
-            #speed-slider { width: 100px; }
-            #controls { padding: 8px 12px; gap: 8px; }
-        }
-        [hidden] { display: none !important; }
-        .planet-label { position:absolute; transform:translate(-50%,-100%); border:0; border-radius:5px; background:transparent; padding:3px 6px; color:#cbd5e1; white-space:nowrap; cursor:pointer; }
-        .planet-label { line-height:16px; font-size:13px; }
-        .planet-label::after { content:""; position:absolute; left:50%; top:100%; width:1px; height:var(--leader-height,0); background:#8091ab70; pointer-events:none; }
-        .planet-label.below-anchor::after { top:auto; bottom:100%; }
-        .planet-label:hover,.planet-label:focus-visible { color:white; background:#263547; }
-        #body-picker { max-width:112px; color:#dceaff; background:#151c29; }
-        #texture-status,#zone,.data-source { color:#9baabf; font-size:11px; }
-        .data-source { display:block; margin-top:9px; }
-        .data-source a { color:#9cc9ff; }
-        #time-error { color:#ffa9a9; font-size:12px; max-width:240px; }
-        #time-adjust { top:118px; z-index:25; }
-        .loading { text-align:center; background:#141d2c; border-radius:12px; padding:12px; color:#dee9fb; }
-        .loading button { display:block; margin:8px auto 0; }
-        #pause-btn { white-space:nowrap; }
-        @media (max-width:600px) {
-            #controls { max-width:calc(100vw - 12px); }
-            #speed-label { min-width:auto; }
-            #speed-slider { width:clamp(48px,24vw,120px); }
-            #time-adjust { top:100px; }
-        }
-    </style>
+    <title>太阳系漫游 · 视差手记 Parallax</title>
+    <link rel="icon" type="image/png" href="./journal/mark.png">
+    <meta name="theme-color" content="#141614">
+    <link rel="stylesheet" href="./journal/parallax.css">
+    <link rel="stylesheet" href="./journal/observatory.css">
 </head>
 <body>
+    <header class="px-mast">
+        <a class="px-brand" href="https://zorrozou.online/" aria-label="视差手记 · Parallax 首页"><em lang="en">Parallax</em><small>视差手记</small></a>
+        <h1>太阳系漫游</h1>
+        <a class="px-index" href="https://zorrozou.online/#experiments">实验室 ↗</a>
+    </header>
     <div class="toolbar">
         <div class="toolbar-row">
-            <a href="/" class="toolbar-btn">← 返回</a>
-            <button id="adjust-btn" class="toolbar-btn">📅 调整</button>
-            <button id="reset-btn" class="toolbar-btn">🔄 当前</button>
+            <button id="adjust-btn" class="toolbar-btn">调整时间</button>
+            <button id="reset-btn" class="toolbar-btn">当前时间</button>
+        </div>
+        <div id="time-adjust" class="side-panel">
+            <div class="time-row">
+                <label for="year-input">年</label><input type="number" id="year-input" min="2000" max="2100">
+                <label for="month-input">月</label><input type="number" id="month-input" min="1" max="12">
+                <label for="day-input">日</label><input type="number" id="day-input" min="1" max="31">
+            </div>
+            <div class="time-row">
+                <label for="hour-input">时</label><input type="number" id="hour-input" min="0" max="23">
+                <label for="minute-input">分</label><input type="number" id="minute-input" min="0" max="59">
+                <label for="second-input">秒</label><input type="number" id="second-input" min="0" max="59">
+            </div>
+            <label id="time-fold" hidden>这个时间出现两次，选择时区偏移 <select id="time-offset"></select></label>
+            <span id="time-error" role="alert"></span>
+            <button id="apply-time">应用时间</button>
         </div>
         <div id="time-panel">
             <div id="sim-time">--:--:--</div>
             <div id="sim-date">加载中...</div>
-            <div id="season-info" style="font-size:11px;color:rgba(255,255,255,0.5);margin-top:3px;"></div>
+            <div id="season-info"></div>
             <span id="zone"></span>
         </div>
         <div class="toolbar-row">
@@ -129,30 +50,14 @@
         <div><span id="texture-status" role="status"></span> <button id="retry-textures" class="toolbar-btn" hidden>重试纹理</button></div>
     </div>
 
-    <div id="time-adjust">
-        <div class="time-row">
-            <label for="year-input">年</label><input type="number" id="year-input" min="2000" max="2100">
-            <label for="month-input">月</label><input type="number" id="month-input" min="1" max="12">
-            <label for="day-input">日</label><input type="number" id="day-input" min="1" max="31">
-        </div>
-        <div class="time-row">
-            <label for="hour-input">时</label><input type="number" id="hour-input" min="0" max="23">
-            <label for="minute-input">分</label><input type="number" id="minute-input" min="0" max="59">
-            <label for="second-input">秒</label><input type="number" id="second-input" min="0" max="59">
-        </div>
-        <label id="time-fold" hidden>这个时间出现两次，选择时区偏移 <select id="time-offset"></select></label>
-        <span id="time-error" role="alert"></span>
-        <button id="apply-time">应用时间</button>
-    </div>
-
     <div id="canvas-container"></div>
     <div class="loading" id="loading" role="status"><span id="loading-message">正在初始化场景…</span><button class="toolbar-btn" id="retry-load" hidden>重试</button></div>
 
-    <div id="info-panel" hidden>
+    <aside id="info-panel" class="readout" aria-labelledby="planet-name" hidden>
         <h2 id="planet-name"></h2>
         <div id="planet-info"></div>
         <small class="data-source">位置与月相 · Astronomy Engine 2.1.19<br>物理资料与卫星数 · <a href="https://ssd.jpl.nasa.gov/planets/phys_par.html" target="_blank" rel="noopener">JPL 物理参数</a> / <a href="https://ssd.jpl.nasa.gov/sats/discovery.html" target="_blank" rel="noopener">卫星名录</a><br>资料核对日期 2026-11-03</small>
-    </div>
+    </aside>
 
     <div class="hint">点击行星名查看详情 · 拖动旋转 · 双指缩放 · 空格暂停 · 天体大小与距离采用示意比例</div>
 
