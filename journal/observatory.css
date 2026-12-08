@@ -11,6 +11,8 @@
     --edge: clamp(22px, 3.4vw, 62px);
     --mast-height: 62px;
     --dock-height: 75px;
+    --journal-sans: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", var(--px-han-text, system-ui, sans-serif);
+    --journal-serif: "Kaiti SC", KaiTi, var(--px-han-title, Georgia, serif);
     color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -163,7 +165,8 @@ body:has(#info-panel:not([hidden])) .scene-caption { bottom: calc(var(--dock-hei
     .px-brand small { display: none; }
     .px-mast h1 { font-size: 15px; letter-spacing: .04em; }
     .mast-tools { gap: 10px; }
-    #share-view span, .px-index, #texture-status { display: none; }
+    #share-view span, #texture-status { display: none; }
+    .px-index { padding-left: 7px; font-size: 11px; }
     .mast-tools:has(#retry-textures:not([hidden])) #texture-status { display: block; font-size: 10px; }
     #share-view { min-width: 34px; justify-content: center; }
     .scene-tools { top: calc(var(--mast-height) + 11px); gap: 5px; }
@@ -240,8 +243,18 @@ body:has(#info-panel:not([hidden])) .scene-caption { bottom: calc(var(--dock-hei
 #parent-view[aria-pressed=true] { border-color: var(--gold); color: #f4dfbd; }
 #region-menu { width: min(250px, calc(100vw - 32px)); }
 .region-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; }
-.examples { border-top: 1px solid #34464c; margin-top: 4px; padding-top: 7px; }
-.examples p { color: var(--ice); margin: 0 10px 3px; font-size: 11px; letter-spacing: .08em; }
+#examples-open { color: var(--gold); }
+.experiment-links { display: grid; gap: 7px; border-top: 1px solid var(--stroke); padding: 8px 10px; font-size: 12px; }
+.experiment-links a, #static-observations a { color: var(--ice); text-underline-offset: 2px; }
+html.static-mode, .static-mode body { height: auto; min-height: 100%; overflow: auto; }
+#static-observations { width: min(38rem, calc(100% - 2 * var(--edge))); margin: calc(var(--mast-height) + 26px) auto 22px; }
+#static-observations h2 { font-family: var(--journal-serif); }
+#static-observations dt { font-weight: 600; color: var(--gold); margin-top: 12px; }
+#static-observations dd { margin: 4px 0 0; }
+#static-observations nav { display: flex; flex-wrap: wrap; gap: 8px 15px; }
+@media (max-width: 435px) {
+    .examples-wrap { position: absolute; top: calc(100% + 6px); left: 0; }
+}
 @media (min-width: 721px) {
     #atlas-title { width: max-content; max-width: min(53vw, 760px); text-wrap: balance; }
 }

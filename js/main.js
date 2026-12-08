@@ -53,5 +53,9 @@ try {
         load();
     }
 } catch {
-    message.textContent = '无法启动 3D 场景。请启用 WebGL 2 或使用支持硬件加速的浏览器。';
+    document.documentElement.classList.add('static-mode');
+    document.querySelector('main').hidden = true;
+    document.getElementById('controls').hidden = true;
+    document.getElementById('share-view').hidden = true;
+    document.getElementById('static-observations').hidden = false;
 }

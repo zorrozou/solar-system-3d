@@ -4,12 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="theme-color" content="#0c1217">
-    <meta name="description" content="在三维太阳系中切换观测尺度，探索行星、卫星与小天体，调整模拟时间观察轨道运动。">
+    <meta name="description" content="在三维太阳系中探索行星、卫星和小行星，回放上弦月、月全食与木星双重卫影，并分享观测视角。">
     <title>太阳系观测台 · 视差手记 Parallax</title>
     <link rel="icon" type="image/png" href="./journal/mark.png">
     <link rel="stylesheet" href="/home-orbit/type/han-v1.css">
     <link rel="stylesheet" href="./journal/parallax.css?v=han-1">
-    <link rel="stylesheet" href="./journal/observatory.css?v=10.0.0">
+    <link rel="stylesheet" href="./journal/observatory.css?v=10.0.1">
 </head>
 <body>
     <svg class="icon-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -30,7 +30,7 @@
         <div class="mast-tools">
             <span id="texture-status" role="status"></span><button id="retry-textures" hidden>重试纹理</button>
             <button id="share-view" title="复制此刻的观察链接"><svg class="icon"><use href="#i-share"/></svg><span>分享观察</span></button>
-            <a class="px-index" href="https://zorrozou.online/#experiments">实验室 ↗</a>
+            <a class="px-index" href="https://zorrozou.online/demos/">实验目录 ↗</a>
         </div>
     </header>
 
@@ -55,14 +55,14 @@
                         <button data-region="neptune">海王星系统</button>
                         <button data-region="outer">外太阳系</button>
                     </div>
-                    <div class="examples" role="group" aria-labelledby="example-heading">
-                        <p id="example-heading">观测实例</p>
-                        <div class="region-grid">
-                            <button data-observation="quarter">上弦月</button>
-                            <button data-observation="shadow">木星双重卫影</button>
-                            <button data-observation="eclipse">月全食</button>
-                        </div>
-                    </div>
+                </div>
+            </div>
+            <div class="tool-wrap examples-wrap">
+                <button type="button" id="examples-open" class="scene-action" aria-expanded="false" aria-controls="examples-menu">观测实例<svg class="icon caret"><use href="#i-down"/></svg></button>
+                <div id="examples-menu" class="tool-popover" aria-labelledby="examples-open" hidden>
+                    <button data-observation="quarter">上弦月</button>
+                    <button data-observation="shadow">木星双重卫影</button>
+                    <button data-observation="eclipse">月全食</button>
                 </div>
             </div>
             <button id="overview" class="scene-action" title="回到太阳系全景"><svg class="icon"><use href="#i-wide"/></svg><span>全景</span></button>
@@ -78,6 +78,11 @@
                         <p>背景使用 ESA Hipparcos 星表中 3,189 颗亮星，方向固定在 J2000 历元。</p>
                         <p><a href="https://vizier.cfa.harvard.edu/viz-bin/VizieR?-source=I/239" target="_blank" rel="noopener">Hipparcos 星表 ↗</a> · <a href="https://ssd.jpl.nasa.gov/horizons/" target="_blank" rel="noopener">JPL Horizons ↗</a></p>
                     </details>
+                    <nav class="experiment-links" aria-label="其他实验">
+                        <a href="https://zorrozou.online/demos/">实验目录</a>
+                        <a href="https://zorrozou.online/earth-sun-seasons/">地球与四季</a>
+                        <a href="https://zorrozou.online/chemical-bleaching/">化学漂白</a>
+                    </nav>
                 </div>
             </div>
         </nav>
@@ -99,6 +104,21 @@
         <p id="share-status" role="status" aria-live="polite"></p>
         <div class="loading" id="loading" role="status"><span id="loading-message">正在初始化场景…</span><button id="retry-load" hidden>重试</button></div>
     </main>
+
+    <section id="static-observations" hidden aria-labelledby="static-heading">
+        <h2 id="static-heading">观测实例</h2>
+        <p role="status">当前浏览器无法启动 3D 场景。启用 WebGL 2 后可重现下列天象。</p>
+        <dl>
+            <dt>上弦月</dt><dd>从地球看，约一半月面被阳光照亮，晨昏线经过可见月面中央。</dd>
+            <dt>木星双重卫影</dt><dd>木卫一和木卫二的影子同时投在木星云顶，像两个暗点沿木星移动。</dd>
+            <dt>月全食</dt><dd>月球经过地球的本影。经过地球大气折射的阳光仍能照到月面，使月亮呈现暗红色。</dd>
+        </dl>
+        <nav aria-label="其他实验">
+            <a href="https://zorrozou.online/demos/">实验目录</a>
+            <a href="https://zorrozou.online/earth-sun-seasons/">地球与四季</a>
+            <a href="https://zorrozou.online/chemical-bleaching/">化学漂白</a>
+        </nav>
+    </section>
 
     <section id="controls" aria-label="模拟时钟">
         <div class="clock-readout">
@@ -146,7 +166,7 @@
     "imports": {
         "three": "/solar-system/lib/three.module.js",
         "/solar-system/js/animate.js": "/solar-system/js/animate.js?v=10.0.0",
-        "/solar-system/js/atlas-ui.js": "/solar-system/js/atlas-ui.js?v=10.0.0",
+        "/solar-system/js/atlas-ui.js": "/solar-system/js/atlas-ui.js?v=10.0.1",
         "/solar-system/js/bodies.js": "/solar-system/js/bodies.js?v=10.0.0",
         "/solar-system/js/calendar.js": "/solar-system/js/calendar.js?v=10.0.0",
         "/solar-system/js/ephemeris.js": "/solar-system/js/ephemeris.js?v=10.0.0",
@@ -155,7 +175,7 @@
         "/solar-system/js/lunar-eclipse.js": "/solar-system/js/lunar-eclipse.js?v=10.0.0",
         "/solar-system/js/main-belt-data.js": "/solar-system/js/main-belt-data.js?v=10.0.0",
         "/solar-system/js/main-belt.js": "/solar-system/js/main-belt.js?v=10.0.0",
-        "/solar-system/js/main.js": "/solar-system/js/main.js?v=10.0.0",
+        "/solar-system/js/main.js": "/solar-system/js/main.js?v=10.0.1",
         "/solar-system/js/minor-ephemeris-data.js": "/solar-system/js/minor-ephemeris-data.js?v=10.0.0",
         "/solar-system/js/minor-figure-data.js": "/solar-system/js/minor-figure-data.js?v=10.0.0",
         "/solar-system/js/minor-orbits.js": "/solar-system/js/minor-orbits.js?v=10.0.0",
@@ -178,7 +198,7 @@
     }
 }
     </script>
-    <script type="module" src="./js/atlas-ui.js?v=10.0.0"></script>
+    <script type="module" src="./js/atlas-ui.js?v=10.0.1"></script>
     <script type="module">
         import('/solar-system/js/main.js').catch(() => {
             document.getElementById('loading-message').textContent = '演示程序未能加载。请检查网络后重试。';

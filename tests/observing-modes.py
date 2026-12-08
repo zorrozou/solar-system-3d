@@ -23,7 +23,7 @@ with sync_playwright() as pw:
     page.locator('#planet-info .system-link').click()
     assert page.evaluate("s.region==='earth' && s.moon.orbit.visible && !s.trackTarget")
     for event, name in [('quarter','Moon'),('shadow','Jupiter')]:
-        page.locator('#region-open').click()
+        page.locator('#examples-open').click()
         page.locator(f'[data-observation="{event}"]').click()
         assert page.locator('#body-picker').input_value() == name
     assert '两个暗点' in page.locator('#observation-note').inner_text()

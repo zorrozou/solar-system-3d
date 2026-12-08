@@ -48,7 +48,7 @@ function closePopover(restoreFocus = false) {
     popup = null;
     if (restoreFocus) button.focus();
 }
-for (const id of ['region-open','layers-open']) {
+for (const id of ['region-open','examples-open','layers-open']) {
     const button = byId(id);
     const panel = byId(button.getAttribute('aria-controls'));
     button.addEventListener('click', () => {
