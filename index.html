@@ -89,9 +89,9 @@
 
         <section class="scene-caption" aria-labelledby="atlas-title">
             <p class="object-class"><i aria-hidden="true"></i><span id="atlas-kind">观测区域</span></p>
-            <h2 id="atlas-title">太阳系</h2>
-            <p id="atlas-english" lang="en">Solar System</p>
-            <p id="observation-note">选择一颗天体，或进入行星系统观察它的轨道。</p>
+            <h2 id="atlas-title">内太阳系</h2>
+            <p id="atlas-english" lang="en">Inner Solar System</p>
+            <p id="observation-note">从水星到火星，四颗岩质行星以不同速度绕日运行。将时间调到天或周，比较它们的公转。</p>
         </section>
         <aside id="info-panel" aria-label="当前天体资料" hidden>
             <button type="button" id="body-info-toggle" aria-expanded="false" aria-controls="body-details">观测资料 <svg class="icon"><use href="#i-next"/></svg></button>
@@ -166,7 +166,7 @@
     "imports": {
         "three": "/solar-system/lib/three.module.js",
         "/solar-system/js/animate.js": "/solar-system/js/animate.js?v=10.0.0",
-        "/solar-system/js/atlas-ui.js": "/solar-system/js/atlas-ui.js?v=10.0.1",
+        "/solar-system/js/atlas-ui.js": "/solar-system/js/atlas-ui.js?v=10.0.2",
         "/solar-system/js/bodies.js": "/solar-system/js/bodies.js?v=10.0.0",
         "/solar-system/js/calendar.js": "/solar-system/js/calendar.js?v=10.0.0",
         "/solar-system/js/ephemeris.js": "/solar-system/js/ephemeris.js?v=10.0.0",
@@ -175,7 +175,7 @@
         "/solar-system/js/lunar-eclipse.js": "/solar-system/js/lunar-eclipse.js?v=10.0.0",
         "/solar-system/js/main-belt-data.js": "/solar-system/js/main-belt-data.js?v=10.0.0",
         "/solar-system/js/main-belt.js": "/solar-system/js/main-belt.js?v=10.0.0",
-        "/solar-system/js/main.js": "/solar-system/js/main.js?v=10.0.1",
+        "/solar-system/js/main.js": "/solar-system/js/main.js?v=10.0.2",
         "/solar-system/js/minor-ephemeris-data.js": "/solar-system/js/minor-ephemeris-data.js?v=10.0.0",
         "/solar-system/js/minor-figure-data.js": "/solar-system/js/minor-figure-data.js?v=10.0.0",
         "/solar-system/js/minor-orbits.js": "/solar-system/js/minor-orbits.js?v=10.0.0",
@@ -198,7 +198,7 @@
     }
 }
     </script>
-    <script type="module" src="./js/atlas-ui.js?v=10.0.1"></script>
+    <script type="module" src="./js/atlas-ui.js?v=10.0.2"></script>
     <script type="module">
         import('/solar-system/js/main.js').catch(() => {
             document.getElementById('loading-message').textContent = '演示程序未能加载。请检查网络后重试。';

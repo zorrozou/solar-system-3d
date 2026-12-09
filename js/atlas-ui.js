@@ -1,6 +1,7 @@
 // DOM controls for the observing desk. The simulation owns the native target
 // selector, navigation, camera, time and layer state.
-import { category } from './navigation.js';
+import { category, regions } from './navigation.js';
+import { STATE } from './state.js';
 
 const byId = id => document.getElementById(id);
 const picker = byId('body-picker');
@@ -236,5 +237,7 @@ if (!view.title) {
     const option = picker.selectedOptions[0];
     if (option?.value) {
         setView({ title:option.text, english:option.value, kind:option.dataset.kind, body:option.value });
+    } else if (STATE.ready && regions[STATE.region]) {
+        setView({ ...regions[STATE.region], region: STATE.region, kind: 'region' });
     }
 }

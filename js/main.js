@@ -27,7 +27,7 @@ async function load() {
     try {
         createBodies(rows);
         loading.hidden = true;
-        const target = start.body || (!start.region && 'Saturn');
+        const target = start.body;
         if (target && [...document.getElementById('body-picker').options].some(o => o.value === target)) {
             selectBody(target,true);
         } else {
