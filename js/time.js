@@ -60,9 +60,13 @@ export function updateSimulation(ms) {
     const days = (ms - Date.UTC(2000, 0, 1, 12)) / DAY;
     if (STATE.sunMesh) {
         orient(STATE.sunMesh, STATE.sunMesh, 'Sun', time);
-        STATE.sunMesh.material.uniforms.phase.value = (days % 3) / 3 * 2 * Math.PI;
+        // Preserve the date-derived spin. Avoid strobing the illustrative
+        // plasma at month/year playback rates.
+        if (STATE.paused || STATE.speedMultiplier <= DAY) {
+            STATE.sunMesh.material.uniforms.phase.value = (days % 3) / 3 * 2 * Math.PI;
+        }
     }
-    if (STATE.asteroidBelt) updateMainBelt(STATE.asteroidBelt, ms);
+    if (STATE.asteroidBelt?.visible) updateMainBelt(STATE.asteroidBelt, ms);
     for (const p of STATE.planets) {
         const pos = planetPosition(p.data.name, time);
         p.pivot.position.copy(pos);

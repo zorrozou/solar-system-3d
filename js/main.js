@@ -11,7 +11,7 @@ const loading = document.getElementById('loading');
 const message = document.getElementById('loading-message');
 const retry = document.getElementById('retry-load');
 const start = readObservation(location.search,Date.now());
-Object.assign(STATE, {simTime:start.time, timeDirection:start.direction, currentSpeedIndex:start.speed,
+Object.assign(STATE, {layers:start.layers, solarLens:start.solarLens, simTime:start.time, timeDirection:start.direction, currentSpeedIndex:start.speed,
     speedMultiplier:SPEED_LEVELS[start.speed], paused:start.paused});
 async function load() {
     retry.hidden = true;

@@ -15,16 +15,22 @@ export function makeRings(name, radius, flattening, sunlight) {
     for (let i = 0; i < size; i++) {
         const r = inner + ((outer - inner) * i) / (size - 1);
         const waves = 0.5 + 0.25 * Math.cos(310 * r + 3 * Math.sin(38 * r)) + 0.25 * Math.cos(780 * r);
-        let density, brightness;
+        let density, brightness, warmth = 0;
         if (saturn) {
             const c = belt(r, 1.24, 1.52, 0.008),
                 b = belt(r, 1.53, 1.945, 0.006);
             const a = belt(r, 2.025, 2.27, 0.004),
                 f = belt(r, 2.323, 2.328, 0.001);
-            density =
-                c * (0.16 + 0.19 * waves) + b * (0.71 + 0.27 * waves) + a * (0.45 + 0.32 * waves) + f * 0.42;
-            density *= 1 - 0.88 * belt(r, 2.215, 2.225, 0.0018);
-            brightness = 0.43 + b * 0.4 + a * 0.27 + f * 0.42 + 0.11 * waves;
+            // Fine density waves survive in close-up. The Cassini Division has
+            // a faint floor, while the narrow Encke Gap cuts across the A ring.
+            const fine = Math.cos(1710*r + 9*Math.sin(46*r));
+            const cassini = belt(r, 1.944, 2.025, 0.002);
+            const plateau = belt(r, 1.69, 1.84, 0.025);
+            density = c*(0.10 + 0.18*waves) + b*(0.64 + 0.25*waves + 0.10*plateau)
+                + a*(0.40 + 0.29*waves) + f*0.49 + cassini*(0.034 + 0.052*waves);
+            density *= 1 - 0.94*belt(r, 2.214, 2.221, 0.001);
+            brightness = 0.40 + b*0.39 + a*0.29 + f*0.46 + 0.14*waves + .045*fine;
+            warmth = c*0.10 + b*0.047*(1-waves) - a*0.04;
         } else {
             density = 0;
             for (const [mid, width, alpha] of [
@@ -41,7 +47,7 @@ export function makeRings(name, radius, flattening, sunlight) {
             }
             brightness = 0.62 + 0.16 * waves;
         }
-        const tint = saturn ? [235, 217, 190] : [164, 189, 197];
+        const tint = saturn ? [242, 231-90*warmth, 213-200*warmth] : [164, 189, 197];
         for (let k = 0; k < 3; k++) rgba[i * 4 + k] = Math.min(255, brightness * tint[k]);
         rgba[i * 4 + 3] = 255 * density;
     }
@@ -66,10 +72,11 @@ export function makeRings(name, radius, flattening, sunlight) {
         depthWrite: false,
         vertexShader: `
             uniform float bodyRadius;
-            varying vec3 p, axis;
+            varying vec3 p, axis, eye;
             void main() {
                 p = mat3(modelMatrix)*position/bodyRadius;
                 axis = normalize(modelMatrix[1].xyz);
+                eye = cameraPosition - (modelMatrix*vec4(position,1.)).xyz;
                 gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.);
             }`,
         fragmentShader: `
@@ -77,19 +84,26 @@ export function makeRings(name, radius, flattening, sunlight) {
             uniform vec2 ringBounds;
             uniform float polarRatio;
             uniform vec3 sunDirection;
-            varying vec3 p,axis;
+            varying vec3 p,axis,eye;
             void main() {
                 vec4 ice = texture2D(ringProfile, vec2((length(p)-ringBounds.x)/(ringBounds.y-ringBounds.x), .5));
-                if (ice.a < .012) discard;
                 // Stretch the ray and its origin into unit-sphere coordinates before testing the shadow.
                 float stretch = 1./polarRatio-1.;
                 vec3 o = p + stretch*axis*dot(p,axis);
                 vec3 ray = normalize(sunDirection + stretch*axis*dot(sunDirection,axis));
                 float t = max(0.,-dot(o,ray));
-                float sunlit = smoothstep(.985,1.015,length(o+t*ray));
-                float incidence = abs(dot(axis,sunDirection));
-                vec3 rgb = ice.rgb*(.075 + sunlit*(.54+.50*sqrt(incidence)));
-                gl_FragColor = vec4(rgb, ice.a);
+                float distanceToAxis = length(o+t*ray);
+                float edge = max(.002, .65*fwidth(distanceToAxis));
+                float sunlit = smoothstep(1.-edge,1.+edge,distanceToAxis);
+                if (ice.a < .006) discard;
+                // Grazing views cross more material. On the unlit face the
+                // transparent C ring transmits more sunlight than the dense B ring.
+                float incidence=dot(axis,sunDirection), sight=dot(axis,normalize(eye));
+                float opacity=1.-pow(1.-ice.a,1./max(.22,abs(sight)));
+                float litFace=smoothstep(-.02,.02,incidence*sight);
+                float scatter=mix(.70-.58*ice.a,1.,litFace);
+                vec3 rgb=ice.rgb*(.035+sunlit*scatter*(.42+.78*sqrt(abs(incidence))));
+                gl_FragColor = vec4(rgb, opacity);
                 #include <colorspace_fragment>
             }`,
     });

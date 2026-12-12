@@ -63,8 +63,13 @@ export const regions = {
 };
 
 export const category = { star: '恒星', planet: '行星', moon: '卫星', dwarf: '矮行星', asteroid: '小行星' };
+export const solarViews = {
+    disk: '沿日缘寻找拱起的日珥，放大观察成对的黑子和米粒组织。太阳活动为加速示意。',
+    euv: '蓝绿色为极紫外模拟配色。亮弧勾勒出活动区上方的日冕环。',
+    corona: '模拟日冕仪遮住明亮的日面，沿日缘向外看，银蓝色的冕流逐渐散入太空。',
+};
 export const observation = {
-    Sun: '沿太阳边缘观察光球的渐暗，再放大看颗粒和黑子。太阳活动纹理由程序演示。',
+    Sun: solarViews.disk,
     Mercury: '转到昼夜交界处，斜射的阳光让水星密布的撞击坑更容易分辨。',
     Venus: '可见光下首先看到的是浓厚的云顶。云层下方的岩质表面被大气遮蔽。',
     Earth: '沿晨昏线寻找日照下的云顶、海面的反光，以及夜半球逐渐显现的城市灯光。',
@@ -124,6 +129,8 @@ export function readObservation(search, now) {
     const speed = Number(query.get('s') ?? example?.speed ?? 0);
     const region = query.get('region');
     return {
+        layers: Object.fromEntries(['orbits', 'labels', 'belt'].map(k => [k, query.get(k) !== '0'])),
+        solarLens: Object.hasOwn(solarViews, query.get('lens')) ? query.get('lens') : 'disk',
         time: year >= 2000 && year <= 2100 ? stamp : (example?.time ?? now),
         speed: Number.isInteger(speed) && speed >= 0 && speed < SPEED_LEVELS.length ? speed : 0,
         paused: query.has('paused') ? query.get('paused') === '1' : Boolean(example),
@@ -143,6 +150,10 @@ export function observationLink(state) {
     const body = state.trackTarget?.userData.name;
     if (body) url.searchParams.set('body', body);
     else url.searchParams.set('region', state.region);
+    for (const key of ['orbits', 'labels', 'belt']) {
+        if (state.layers?.[key] === false) url.searchParams.set(key, '0');
+    }
+    if (body === 'Sun' && state.solarLens && state.solarLens !== 'disk') url.searchParams.set('lens', state.solarLens);
     if (body && state.observeFromParent) url.searchParams.set('view', 'parent');
     const anchor = state.trackTarget || state.regionAnchor;
     const encode = (v) =>
@@ -155,8 +166,10 @@ export function observationLink(state) {
             ? state.trackOffset
             : state.camera.position.clone().sub(state.controls.target);
         url.searchParams.set('cam', encode(offset));
-        const pan = state.controls.target.clone().sub(anchor.position);
-        if (!body && !state.isFlying && pan.lengthSq() > 1e-8) url.searchParams.set('pan', encode(pan));
+        if (!body && !state.isFlying) {
+            const pan = state.controls.target.clone().sub(anchor.position);
+            if (pan.lengthSq() > 1e-8) url.searchParams.set('pan', encode(pan));
+        }
     }
     url.searchParams.set('t', String(Math.round(state.simTime)));
     url.searchParams.set('s', String(state.currentSpeedIndex));

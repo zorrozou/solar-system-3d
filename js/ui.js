@@ -5,13 +5,26 @@ import { STATE, SPEED_LEVELS, SPEED_LABELS } from './state.js';
 import { updateSimulation, updateTimeDisplay } from './time.js';
 import { localFields, localInstants, parseLocal } from './calendar.js';
 import { observationLink, observingExamples } from './navigation.js';
-import { stopTrack, exitFocus, selectBody, showRegion, applyLayers, pickBody, setParentView } from './tracking.js';
+import { stopTrack, exitFocus, selectBody, showRegion, syncObservationCaption, applyLayers, pickBody, setParentView } from './tracking.js';
 
 // Bind controls once after the renderer exists.
 export function initUI() {
+    const seasons = document.getElementById('seasons-link');
+    seasons.addEventListener('click', () => {
+        const url = new URL(seasons.href);
+        url.search = new URLSearchParams({v:'earth', t:Math.round(STATE.simTime), paused:+STATE.paused, s:STATE.currentSpeedIndex});
+        seasons.href = url;
+    });
     const infoToggle = document.getElementById('body-info-toggle');
     infoToggle.addEventListener('click', () => {
         infoToggle.setAttribute('aria-expanded', String(infoToggle.getAttribute('aria-expanded') !== 'true'));
+    });
+    document.querySelectorAll('[data-lens]').forEach(button => {
+        button.addEventListener('click', () => {
+            STATE.solarLens = button.dataset.lens;
+            applyLayers();
+            syncObservationCaption(true);
+        });
     });
     document.querySelectorAll('[data-region]').forEach(button => {
         button.addEventListener('click',() => showRegion(button.dataset.region));
@@ -250,7 +263,8 @@ export function initUI() {
             STATE.renderer.setSize(window.innerWidth, window.innerHeight);
             if (!STATE.ready) return;
             // Keep the observer direction, pan, and relative zoom when the short edge changes.
-            const factor = STATE.trackTarget ? (['Saturn','Uranus'].includes(STATE.trackTarget.userData.name) ? 1.10 : 1.52) : 1;
+            const target = STATE.trackTarget?.userData.name;
+            const factor = !target ? 1 : target === 'Sun' ? 1.26 : ['Saturn','Uranus'].includes(target) ? 1.10 : 1.52;
             const ratio = Math.min(1,previousAspect * factor) / Math.min(1,camera.aspect * factor);
             if (STATE.isFlying) STATE.trackOffset.multiplyScalar(ratio);
             else {

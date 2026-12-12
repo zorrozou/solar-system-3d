@@ -2,7 +2,7 @@
 // 每帧推进：模拟时间 → 太阳/行星位置和自转 → 月球 → 小行星带 → 飞行/跟踪 → 标签和 LOD → 渲染
 
 import * as THREE from 'three';
-import { followCamera } from './tracking.js';
+import { followCamera, syncSolarFraming } from './tracking.js';
 import { setMinorDetail } from './minor-worlds.js';
 import { setSatelliteDetail } from './satellites.js';
 import { detailLevel } from './textures.js';
@@ -11,6 +11,7 @@ import { updateSimulation, updateTimeDisplay } from './time.js';
 
 const v = new THREE.Vector3();
 let lastPose = NaN;
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const startTime = new Date(2000, 0, 1).getTime();
 const endTime = new Date(2101, 0, 1).getTime() - 1;
 
@@ -115,7 +116,17 @@ export function animate() {
     }
 
     followCamera(realElapsed);
+    // Gentle illustrative flow at normal speed. The spin itself is always
+    // astronomical. Freeze plasma on pause and avoid fast flicker on time lapse.
+    const sun = STATE.sunMesh;
+    const nearby = sun.visible && STATE.camera.position.distanceTo(sun.position) < 31 * sun.geometry.parameters.radius;
+    sun.prominences.visible = nearby;
+    if (nearby && STATE.ready && !STATE.paused && !reducedMotion.matches) {
+        const pulse = sun.material.uniforms.pulse;
+        pulse.value = (pulse.value + Math.min(realElapsed, 100)*.00046*STATE.timeDirection) % (2*Math.PI);
+    }
     STATE.controls.update();
+    syncSolarFraming();
     STATE.camera.updateMatrixWorld();
     if (STATE.frameCount % 3 === 0) {
         const occupied = [];

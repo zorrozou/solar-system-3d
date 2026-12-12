@@ -12,7 +12,11 @@ export function seededRandom(seed) {
 // its solar zenith angle; rendering back faces leaves the ground unobscured.
 export function addAtmosphere(mesh, thickness, color, sunlight) {
     const mat = new THREE.ShaderMaterial({
-        uniforms: { tint: { value: new THREE.Color(color) }, sunlight: { value: sunlight } },
+        uniforms: {
+            tint: { value: new THREE.Color(color) },
+            sunlight: { value: sunlight },
+            limbDepth2: { value: 1 - 1 / (1 + thickness) ** 2 },
+        },
         vertexShader: `
             varying vec3 n, v;
             void main() {
@@ -23,15 +27,18 @@ export function addAtmosphere(mesh, thickness, color, sunlight) {
             }`,
         fragmentShader: `
             uniform vec3 tint,sunlight;
+            uniform float limbDepth2;
             varying vec3 n,v;
             void main() {
                 vec3 N=normalize(n), V=normalize(v), L=normalize(mat3(viewMatrix)*sunlight);
-                float mu=dot(N,V), sun=dot(N,L);
-                // Back faces at the outer silhouette are tangent. At the solid
-                // limb they are already oblique and have a longer optically dense path.
-                float column=smoothstep(.005,.19,-mu);
-                float day=smoothstep(-.19,.45,sun);
-                gl_FragColor=vec4(tint,(.025+.70*day)*column);
+                // At closest approach the ray has traversed half the shell chord.
+                // Fade exponentially with tangent altitude, not with disk radius.
+                float chord=max(0.,-dot(N,V));
+                float depth=clamp(chord*chord/limbDepth2,0.,1.);
+                float column=smoothstep(0.,.15,depth)*exp2(3.4*(depth-1.));
+                float day=smoothstep(-.12,.28,dot(N+chord*V,L));
+                float forward=pow(max(-dot(V,L),0.),4.);
+                gl_FragColor=vec4(tint,(.012+day*(.56+.27*forward))*column);
                 #include <colorspace_fragment>
             }`,
         side: THREE.BackSide,

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { STATE } from './state.js';
-import { category, observation, regions, observingExamples } from './navigation.js';
+import { category, observation, regions, observingExamples, solarViews } from './navigation.js';
+import { updateMainBelt } from './main-belt.js';
 import { setSatelliteOrbits } from './satellites.js';
 
 const targets = new Map();
@@ -103,17 +104,37 @@ function parentSystem() {
     return regions[STATE.region]?.parent;
 }
 
+// Prevent compressed-orbit planets from being mistaken for transits
+// in the solar instrument. Allow the rest of the system back on zoom-out.
+let solarCloseUp = false;
+export function syncSolarFraming() {
+    const inFrame = STATE.trackTarget === STATE.sunMesh
+        && STATE.camera.position.distanceTo(STATE.sunMesh.position) < STATE.sunMesh.geometry.parameters.radius * 10;
+    if (inFrame !== solarCloseUp) {
+        solarCloseUp = inFrame;
+        applyLayers();
+    }
+}
+
 export function applyLayers() {
     const parent = parentSystem();
+    const viewingSun = STATE.trackTarget === STATE.sunMesh;
+    byId('solar-lenses').hidden = !viewingSun;
+    const lens = viewingSun ? STATE.solarLens : 'disk';
+    STATE.sunMesh.material.uniforms.lens.value = {disk: 0, euv: 1, corona: 2}[lens];
+    for (const button of document.querySelectorAll('[data-lens]')) {
+        button.setAttribute('aria-pressed', String(button.dataset.lens === lens));
+    }
     for (const sat of STATE.satellites) sat.pivot.visible = sat.data.parent === parent;
     if (STATE.moon) STATE.moon.orbit.visible = STATE.layers.orbits && parent === 'Earth';
     setSatelliteOrbits(STATE.satellites, STATE.layers.orbits ? parent || null : null);
     const local = !STATE.trackTarget && Boolean(regions[STATE.region]?.parent);
-    const showOrbit = STATE.layers.orbits && !local;
+    const isolate = viewingSun && solarCloseUp;
+    const showOrbit = STATE.layers.orbits && !local && !isolate;
     // Only the parent and its satellites belong on a planet-centred diagram.
     for (const body of [...STATE.planets, ...STATE.minorWorlds])
-        body.pivot.visible = !local || body.data.name === parent;
-    if (STATE.moon) STATE.moon.pivot.visible = !local || parent === 'Earth';
+        body.pivot.visible = !isolate && (!local || body.data.name === parent);
+    if (STATE.moon) STATE.moon.pivot.visible = !isolate && (!local || parent === 'Earth');
     STATE.sunMesh.visible = !local;
     for (const entry of targets.values()) {
         if (!entry.orbit || entry.data.kind === 'moon') continue;
@@ -122,7 +143,11 @@ export function applyLayers() {
         entry.orbit.material.color.set(focus ? 0xb1b99f : 0x586c76);
         entry.orbit.material.opacity = STATE.trackTarget ? (focus ? 0.32 : 0.08) : 0.46;
     }
-    if (STATE.asteroidBelt) STATE.asteroidBelt.visible = STATE.layers.belt && !STATE.trackTarget && !local;
+    if (STATE.asteroidBelt) {
+        const show = STATE.layers.belt && !STATE.trackTarget && !local;
+        if (show && !STATE.asteroidBelt.visible) updateMainBelt(STATE.asteroidBelt, STATE.simTime);
+        STATE.asteroidBelt.visible = show;
+    }
     for (const button of document.querySelectorAll('[data-layer]')) {
         button.setAttribute('aria-pressed', String(STATE.layers[button.dataset.layer]));
     }
@@ -201,7 +226,8 @@ export function selectBody(name, instant = false) {
             .normalize();
     }
     const wide = name === 'Saturn' || name === 'Uranus';
-    const distance = (wide ? 5.35 : 4.2) / Math.min(1, STATE.camera.aspect * (wide ? 1.1 : 1.52));
+    const distance = name === 'Sun' ? 3.43 / Math.min(1, STATE.camera.aspect * 1.26)
+        : (wide ? 5.35 : 4.2) / Math.min(1, STATE.camera.aspect * (wide ? 1.1 : 1.52));
     STATE.controls.enablePan = false;
     frame(pivot.position, angle.multiplyScalar(radius * distance), radius * 1.5, instant);
     byId('body-picker').value = name;
@@ -227,7 +253,7 @@ export function syncObservationCaption(force = false) {
         category: category[data.kind],
         kind: data.kind,
         body: data.name,
-        description: example?.description || observation[data.name] || data.description || data.modelNote,
+        description: data.name === 'Sun' ? solarViews[STATE.solarLens] : example?.description || observation[data.name] || data.description || data.modelNote,
     });
 }
 

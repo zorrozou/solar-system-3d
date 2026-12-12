@@ -50,7 +50,6 @@ export function makeSurface(mesh, name) {
     };
     buildSurface(surface);
     surface.overviewGeometry = mesh.geometry;
-    surface.shells = mesh.children.filter(child => child.geometry === mesh.geometry);
     surfaces.push(surface);
     loadPreview(surface);
     return surface;
@@ -92,7 +91,11 @@ export function detailLevel(s, near) {
         const previous = s.mesh.geometry;
         const geometry = near ? new THREE.SphereGeometry(base.parameters.radius, 128, 88) : base;
         s.mesh.geometry = geometry;
-        for (const shell of s.shells) shell.geometry = geometry;
+        // Jupiter's shadow overlay is attached after makeSurface. Always switch
+        // it with the cloud tops, or the coarse shadow mesh sinks below them.
+        for (const layer of s.mesh.children) {
+            if (layer.geometry === previous) layer.geometry = geometry;
+        }
         if (previous !== base) previous.dispose();
     }
     if (s.hasLayers) {
@@ -104,6 +107,7 @@ export function detailLevel(s, near) {
                 s.layerRetry = 0;
                 if (s.near) {
                     tex.wrapS = THREE.RepeatWrapping;
+                    tex.anisotropy = 2;
                     s.layerMap = tex;
                     setLayers(s, tex);
                 } else tex.dispose();
@@ -145,6 +149,7 @@ export function detailLevel(s, near) {
         (tex) => {
             tex.colorSpace = THREE.SRGBColorSpace;
             tex.wrapS = THREE.RepeatWrapping;
+            tex.anisotropy = 4;
             s.pending = false;
             if (s.near || !s.preview) {
                 s.detail = tex;

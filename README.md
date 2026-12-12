@@ -2,6 +2,12 @@
 
 从内太阳系开始，拖动环绕、缩放近观，或在天体目录中按中文名、英文名和类别查找目标。航行区域把日心全景、主带和母星系统连在同一个模拟时钟上。[进入正式站](https://zorrozou.online/solar-system/)
 
+## 近观太阳
+
+[光球](https://zorrozou.online/solar-system/?body=Sun)显示米粒组织、成对的黑子和日缘日珥。[极紫外](https://zorrozou.online/solar-system/?body=Sun&lens=euv)使用模拟配色突出活动区与日冕环。[日冕仪](https://zorrozou.online/solar-system/?body=Sun&lens=corona)遮住日面，便于看清向外延伸的冕流。
+
+三种模式共用太阳的自转轴和观测时刻。太阳活动是程序生成的加速示意，不代表当天的太阳监测影像。暂停可冻结流动。近景暂时隐藏教学比例下的其他天体与轨道，拉远即可恢复。分享链接保留观测方式和图层开关。
+
 ## 观测实例
 
 | 观测 | 在场景中看什么 |
@@ -24,6 +30,7 @@
 正式站在 `/solar-system/` 下提供 PHP 目录接口、Three.js、计算模块与本地纹理。数据库安装和 Nginx 配置见[部署说明](ops/README.md)。可分别运行以下回归校核。
 
 ```sh
+node tests/solar-views.mjs
 node tests/ephemeris.mjs
 node tests/minor-worlds.mjs
 node tests/satellites.mjs

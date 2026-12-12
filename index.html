@@ -9,7 +9,7 @@
     <link rel="icon" type="image/png" href="./journal/mark.png">
     <link rel="stylesheet" href="/home-orbit/type/han-v1.css">
     <link rel="stylesheet" href="./journal/parallax.css?v=han-1">
-    <link rel="stylesheet" href="./journal/observatory.css?v=10.0.1">
+    <link rel="stylesheet" href="./journal/observatory.css?v=10.1.0">
 </head>
 <body>
     <svg class="icon-defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -80,13 +80,18 @@
                     </details>
                     <nav class="experiment-links" aria-label="其他实验">
                         <a href="https://zorrozou.online/demos/" aria-label="躬行 · 互动实验">躬行</a>
-                        <a href="https://zorrozou.online/earth-sun-seasons/">地球与四季</a>
+                        <a id="seasons-link" href="/earth-sun-seasons/">同一时刻看地球与四季 ↗</a>
                         <a href="https://zorrozou.online/chemical-bleaching/">化学漂白</a>
                     </nav>
                 </div>
             </div>
         </nav>
 
+        <div id="solar-lenses" role="group" aria-label="太阳模拟观测" hidden>
+            <button type="button" data-lens="disk" aria-pressed="true">光球</button>
+            <button type="button" data-lens="euv" aria-pressed="false">极紫外</button>
+            <button type="button" data-lens="corona" aria-pressed="false">日冕仪</button>
+        </div>
         <section class="scene-caption" aria-labelledby="atlas-title">
             <p class="object-class"><i aria-hidden="true"></i><span id="atlas-kind">观测区域</span></p>
             <h2 id="atlas-title">内太阳系</h2>
@@ -123,7 +128,7 @@
     <section id="controls" aria-label="模拟时钟">
         <div class="clock-readout">
             <button id="adjust-btn" aria-controls="time-adjust" aria-expanded="false" title="调整模拟日期和时间"><svg class="icon"><use href="#i-time"/></svg><span class="clock-face"><span id="sim-date">---- -- --</span><span id="sim-time">--:--:--</span></span><svg class="icon caret"><use href="#i-down"/></svg></button>
-            <div class="calendar-meta"><span id="season-info"></span><span id="zone"></span></div>
+            <div class="calendar-meta"><span id="season-info" title="天文季节以春分、夏至、秋分和冬至为界"></span><span id="zone"></span></div>
         </div>
         <div class="transport">
             <button id="time-direction" title="切换时间播放方向" aria-pressed="false">倒放</button>
@@ -165,36 +170,37 @@
 {
     "imports": {
         "three": "/solar-system/lib/three.module.js",
-        "/solar-system/js/animate.js": "/solar-system/js/animate.js?v=10.0.0",
+        "/solar-system/js/animate.js": "/solar-system/js/animate.js?v=10.1.0",
         "/solar-system/js/atlas-ui.js": "/solar-system/js/atlas-ui.js?v=10.0.2",
         "/solar-system/js/bodies.js": "/solar-system/js/bodies.js?v=10.0.0",
         "/solar-system/js/calendar.js": "/solar-system/js/calendar.js?v=10.0.0",
         "/solar-system/js/ephemeris.js": "/solar-system/js/ephemeris.js?v=10.0.0",
-        "/solar-system/js/factories.js": "/solar-system/js/factories.js?v=10.0.0",
+        "/solar-system/js/factories.js": "/solar-system/js/factories.js?v=10.1.0",
         "/solar-system/js/jovian-shadows.js": "/solar-system/js/jovian-shadows.js?v=10.0.0",
         "/solar-system/js/lunar-eclipse.js": "/solar-system/js/lunar-eclipse.js?v=10.0.0",
         "/solar-system/js/main-belt-data.js": "/solar-system/js/main-belt-data.js?v=10.0.0",
         "/solar-system/js/main-belt.js": "/solar-system/js/main-belt.js?v=10.0.0",
-        "/solar-system/js/main.js": "/solar-system/js/main.js?v=10.0.2",
+        "/solar-system/js/main.js": "/solar-system/js/main.js?v=10.1.0",
         "/solar-system/js/minor-ephemeris-data.js": "/solar-system/js/minor-ephemeris-data.js?v=10.0.0",
         "/solar-system/js/minor-figure-data.js": "/solar-system/js/minor-figure-data.js?v=10.0.0",
         "/solar-system/js/minor-orbits.js": "/solar-system/js/minor-orbits.js?v=10.0.0",
         "/solar-system/js/minor-worlds.js": "/solar-system/js/minor-worlds.js?v=10.0.0",
-        "/solar-system/js/navigation.js": "/solar-system/js/navigation.js?v=10.0.0",
+        "/solar-system/js/navigation.js": "/solar-system/js/navigation.js?v=10.1.0",
         "/solar-system/js/orbits.js": "/solar-system/js/orbits.js?v=10.0.0",
-        "/solar-system/js/rings.js": "/solar-system/js/rings.js?v=10.0.0",
+        "/solar-system/js/rings.js": "/solar-system/js/rings.js?v=10.1.0",
         "/solar-system/js/satellite-elements.js": "/solar-system/js/satellite-elements.js?v=10.0.0",
         "/solar-system/js/satellite-orbits.js": "/solar-system/js/satellite-orbits.js?v=10.0.0",
         "/solar-system/js/satellites.js": "/solar-system/js/satellites.js?v=10.0.0",
         "/solar-system/js/scene-setup.js": "/solar-system/js/scene-setup.js?v=10.0.0",
         "/solar-system/js/sky.js": "/solar-system/js/sky.js?v=10.0.0",
-        "/solar-system/js/state.js": "/solar-system/js/state.js?v=10.0.0",
-        "/solar-system/js/sun.js": "/solar-system/js/sun.js?v=10.0.0",
-        "/solar-system/js/surface-light.js": "/solar-system/js/surface-light.js?v=10.0.0",
-        "/solar-system/js/textures.js": "/solar-system/js/textures.js?v=10.0.0",
-        "/solar-system/js/time.js": "/solar-system/js/time.js?v=10.0.0",
-        "/solar-system/js/tracking.js": "/solar-system/js/tracking.js?v=10.0.0",
-        "/solar-system/js/ui.js": "/solar-system/js/ui.js?v=10.0.0"
+        "/solar-system/js/state.js": "/solar-system/js/state.js?v=10.1.0",
+        "/solar-system/js/solar-limb.js": "/solar-system/js/solar-limb.js?v=10.1.0",
+        "/solar-system/js/sun.js": "/solar-system/js/sun.js?v=10.1.0",
+        "/solar-system/js/surface-light.js": "/solar-system/js/surface-light.js?v=10.1.0",
+        "/solar-system/js/textures.js": "/solar-system/js/textures.js?v=10.1.0",
+        "/solar-system/js/time.js": "/solar-system/js/time.js?v=10.1.0",
+        "/solar-system/js/tracking.js": "/solar-system/js/tracking.js?v=10.1.0",
+        "/solar-system/js/ui.js": "/solar-system/js/ui.js?v=10.1.0"
     }
 }
     </script>

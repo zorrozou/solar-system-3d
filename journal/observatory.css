@@ -265,3 +265,32 @@ html.static-mode, .static-mode body { height: auto; min-height: 100%; overflow: 
 .model-notes summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 .model-notes p { margin: 7px 0; line-height: 1.6; }
 .model-notes a { color: var(--ice); text-underline-offset: 2px; }
+
+/* Optical views stay accessible without opening the data panel. */
+#solar-lenses {
+    position: fixed; z-index: 7; top: calc(var(--mast-height) + 71px); right: var(--edge);
+    display: flex; gap: 2px; padding: 3px; background: rgb(11 20 27 / 90%);
+    border: 1px solid var(--stroke); border-radius: 5px;
+}
+#solar-lenses button {
+    display: flex; gap: 7px; align-items: center; min-height: 34px; padding: 4px 12px;
+    font-size: 13px; color: var(--soft); border-radius: 3px;
+}
+#solar-lenses button::before {
+    content: ""; width: 11px; height: 11px; border-radius: 50%;
+    background: radial-gradient(circle at 36% 40%, #fff2ae, #ffac3c 58%, #db5616);
+}
+#solar-lenses [data-lens=euv]::before { background: radial-gradient(circle at 40% 60%, #e4fff6, #52cbcd 55%, #0b757e); }
+#solar-lenses [data-lens=corona]::before { background: #0a1118; box-shadow: inset 0 0 0 1px #cbecff, 0 0 5px #9bd4ff; }
+#solar-lenses button:hover { background: #253541; }
+#solar-lenses button[aria-pressed=true] { color: #fff2d5; box-shadow: inset 0 0 0 1px #988265; background: #352f27; }
+@media (max-width: 720px) {
+    #solar-lenses { top: calc(var(--mast-height) + 52px); padding: 1px; }
+    #solar-lenses button { gap: 5px; font-size: 12px; min-height: 32px; padding: 3px 8px; }
+}
+@media (max-width: 360px), (max-height: 480px) {
+    #solar-lenses button::before { display: none; }
+}
+@media (max-height: 510px) and (min-width:721px) {
+    #solar-lenses { top: calc(var(--mast-height) + 60px); }
+}

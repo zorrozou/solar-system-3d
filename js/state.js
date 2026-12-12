@@ -14,6 +14,7 @@ export const STATE = {
     controls: null,
 
     // 太阳
+    solarLens: 'disk',
     sunMesh: null,
     sunLabel: null,
 

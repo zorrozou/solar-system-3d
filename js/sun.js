@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { activityField, addCorona } from './solar-limb.js';
 import { seededRandom } from './factories.js';
 
 // A repeatable granulation tile. Red is distance to the cell boundary,
@@ -53,10 +54,34 @@ function photosphereTile() {
     t.needsUpdate = true;
     return t;
 }
+// Illustrative bipolar regions. Keep the bright arcades and the two
+// photospheric footpoints in the same rotating reference frame.
+function activeRegions() {
+    const random = seededRandom(3457);
+    return Array.from({length: 9}, (_, i) => {
+        const lon = 2 * Math.PI * (i + .28 * random()) / 9;
+        const lat = (.13 + .42 * random()) * (i % 2 ? 1 : -1);
+        const normal = new THREE.Vector3(Math.cos(lon)*Math.cos(lat), Math.sin(lat), Math.sin(lon)*Math.cos(lat));
+        const axis = new THREE.Vector3(-Math.sin(lon), 0, Math.cos(lon));
+        axis.applyAxisAngle(normal, (random()-.5)*1.6);
+        const across = new THREE.Vector3().crossVectors(normal, axis);
+        const span = .052 + .057 * random();
+        const height = .105 + .095 * random();
+        return {normal, axis, across, span, height};
+    });
+}
+
 export function createSun(radius) {
-    const phase = { value: 0 };
+    const regions = activeRegions();
+    const uniforms = {
+        plasma: {value: activityField()}, phase: {value: 0}, pulse: {value: 0}, lens: {value: 0},
+    };
     const material = new THREE.ShaderMaterial({
-        uniforms: { cells: { value: photosphereTile() }, phase },
+        uniforms: {
+            ...uniforms, cells: {value: photosphereTile()},
+            origins: {value: regions.map(r => r.normal)},
+            poles: {value: regions.map(r => r.axis.clone().multiplyScalar(r.span))},
+        },
         vertexShader: `
             varying vec3 sphere,n,v;
             void main() {
@@ -69,117 +94,156 @@ export function createSun(radius) {
         fragmentShader: `
             varying vec3 sphere,n,v;
             uniform sampler2D cells;
-            uniform float phase;
-            vec3 field(vec3 p,vec3 w) {
+            uniform highp sampler3D plasma;
+            uniform float phase,pulse;
+            uniform int lens;
+            uniform vec3 origins[9],poles[9];
+            vec3 field(vec3 p){return texture(plasma,p).rgb-.5;}
+            vec3 grains(vec3 p,vec3 w) {
                 return texture2D(cells,p.yz).rgb*w.x+texture2D(cells,p.zx).rgb*w.y+texture2D(cells,p.xy).rgb*w.z;
             }
-            float spot(vec3 p,vec3 center,float radius) {
-                return 1.-smoothstep(radius*.45,radius,length(p-normalize(center)));
-            }
             void main(){
-                vec3 p=normalize(sphere), w=pow(abs(p),vec3(6.)); w/=w.x+w.y+w.z;
-                float region=field(p*.73+.03*sin(phase),w).b;
-                vec3 flow=.018*sin(p.zxy*13.+phase+region*3.);
-                vec3 granules=field((p+flow)*3.5,w);
+                if(lens==2){
+                    // Virtual occulter. Do not change the illumination of orbiting bodies.
+                    gl_FragColor=vec4(.018,.033,.054,1.);
+                    return;
+                }
                 float mu=clamp(dot(normalize(n),normalize(v)),0.,1.);
-                float activity=0.;
-                activity+=spot(p,vec3(.79,.23,.49),.048)+.68*spot(p,vec3(.81,.21,.46),.020);
-                activity+=spot(p,vec3(-.35,-.30,.88),.036)+.55*spot(p,vec3(-.38,-.31,.84),.016);
-                activity+=spot(p,vec3(-.72,.39,-.59),.031)+.72*spot(p,vec3(.53,-.19,-.82),.022);
-                float convect=.38+.43*granules.r+.18*granules.g+.24*region;
-                vec3 core=vec3(1.10,.80,.41)*convect;
-                vec3 rim=vec3(.82,.27,.049)*convect;
-                vec3 rgb=mix(rim,core,pow(mu,.56))*(1.-.82*min(1.,activity));
+                vec3 p=normalize(sphere);
+                vec3 w=pow(abs(p),vec3(6.)); w/=w.x+w.y+w.z;
+                float t=phase+pulse;
+                vec3 drift=.007*vec3(sin(t),cos(t),sin(t+1.4));
+                vec3 swell=field(p*.18+drift);
+                vec3 eddy=field(p*.47+swell*.063+drift);
+                vec3 flow=p+.066*swell+.028*eddy;
+                vec3 turbulence=field(flow*.91+.011*eddy+drift);
+                flow+=.012*turbulence;
+                vec3 cellsRGB=grains(flow*5.8,w);
+                vec3 streaks=field(flow*2.46+drift);
+                vec3 fine=field(flow*6.5+streaks*.045);
+                float grain=(cellsRGB.r-.57)*.41+(cellsRGB.g-.5)*.32;
+                float hot=dot(vec3(.32,.40,.25),vec3(swell.x,eddy.z,turbulence.r))
+                         +.25*streaks.g+.23*fine.y+grain;
+                float spots=0.,flux=0.,bright=0.;
+                for(int i=0;i<9;i++){
+                    vec3 d=p-origins[i];
+                    if(dot(d,d)>.14) continue;
+                    vec3 axis=poles[i];
+                    vec3 jitter=d+.012*streaks+.009*turbulence;
+                    float a=length(jitter-axis);
+                    float b=length(jitter+.81*axis);
+                    float radius=length(axis)*.34;
+                    float umbra=min(a,b*1.56)/radius;
+                    spots+=.56*(1.-smoothstep(.28,1.25,umbra))+.42*(1.-smoothstep(.31,.57,umbra));
+                    flux+=max(0.,1.-length(d+.045*eddy)/.31);
+                    bright+=exp(-14.*min(a,b));
+                }
+                // Limb darkening, a cooler penumbra and bright facular patches.
+                float network=abs(turbulence.z+.45*streaks.x+.23*fine.b);
+                float plage=flux*(.28+1.12*network)+bright;
+                float fire=clamp(.47+hot*.94+plage*.35,0.,1.);
+                vec3 rgb;
+                if(lens==1){
+                    // False colour emphasizes loop footpoints and fine emission threads.
+                    float filaments=1.-smoothstep(.0,.13,network);
+                    float emission=max(0.,.23+.69*hot+.29*filaments+.88*plage+.18*(1.-mu));
+                    rgb=vec3(.006,.033,.059)+vec3(.013,.47,.53)*emission*emission;
+                    rgb+=vec3(.86,.61,.51)*pow(max(0.,emission-.47),2.4);
+                }else{
+                    rgb=mix(vec3(.64,.052,.005),vec3(1.37,.56,.062),smoothstep(.03,.68,fire));
+                    rgb+=vec3(.26,.51,.39)*smoothstep(.57,1.,fire);
+                    rgb*=mix(vec3(.55,.31,.20),vec3(1.),pow(mu,.60));
+                    rgb*=1.-min(.975,spots);
+                    rgb+=vec3(.53,.135,.013)*exp(-21.*mu);
+                }
                 gl_FragColor=vec4(rgb,1.);
                 #include <colorspace_fragment>
             }`,
     });
-    const sun = new THREE.Mesh(new THREE.SphereGeometry(radius, 96, 64), material);
-    const glow = document.createElement('canvas');
-    glow.width = glow.height = 256;
-    const ctx = glow.getContext('2d'),
-        g = ctx.createRadialGradient(128, 128, 0, 128, 128, 128);
-    for (const [r, c] of [
-        [0, 'rgba(255,185,95,.08)'],
-        [0.38, 'rgba(255,194,102,.10)'],
-        [0.46, 'rgba(255,178,84,.24)'],
-        [0.5, 'rgba(255,171,77,.16)'],
-        [0.58, 'rgba(255,145,55,.063)'],
-        [0.78, 'rgba(235,128,56,.02)'],
-        [1, 'rgba(228,119,51,0)'],
-    ])
-        g.addColorStop(r, c);
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, 256, 256);
-    const map = new THREE.CanvasTexture(glow);
-    map.colorSpace = THREE.SRGBColorSpace;
-    const halo = new THREE.Sprite(
-        new THREE.SpriteMaterial({
-            map,
-            transparent: true,
-            depthWrite: false,
-            blending: THREE.AdditiveBlending,
-        }),
-    );
-    halo.scale.setScalar(radius * 4.3);
-    sun.add(halo);
-    // Fine bundles of arching prominence threads, anchored at both ends.
-    const random = seededRandom(717),
-        vertices = [];
-    for (let i = 0; i < 11; i++) {
-        const lon = i * 2.4,
-            lat = 0.13 + 0.39 * random();
-        const center = new THREE.Vector3(
-            Math.cos(lon) * Math.cos(lat),
-            Math.sin(i % 2 ? lat : -lat),
-            Math.sin(lon) * Math.cos(lat),
-        );
-        const east = new THREE.Vector3(-Math.sin(lon), 0, Math.cos(lon));
-        const north = new THREE.Vector3().crossVectors(center, east).normalize();
-        const height = 0.027 + 0.066 * random(),
-            width = 0.028 + 0.051 * random();
-        for (let strand = 0; strand < 9; strand++) {
-            let last;
-            for (let step = 0; step <= 26; step++) {
-                const a = (step / 26) * Math.PI,
-                    s = strand / 8;
-                const point = center
-                    .clone()
-                    .addScaledVector(east, width * (0.72 + 0.28 * s) * Math.cos(a))
-                    .addScaledVector(north, (s - 0.5) * 0.022 + 0.016 * Math.sin(2 * a + i))
-                    .normalize()
-                    .multiplyScalar(radius * (0.998 + height * (0.74 + 0.26 * s) * Math.sin(a)));
-                if (last) {
-                    vertices.push(...last.toArray(), ...point.toArray());
+    const sun = new THREE.Mesh(new THREE.SphereGeometry(radius, 128, 88), material);
+    addCorona(sun, uniforms);
+    sun.prominences = prominences(radius, regions, uniforms);
+    sun.add(sun.prominences);
+    return sun;
+}
+
+// Tapered 3D ribbons, each with two buried endpoints. The vertex shader
+// opens the ribbon across the eye ray; the disk hides its far side.
+function prominences(radius, regions, uniforms) {
+    const random = seededRandom(717);
+    const points = [], tangents = [], params = [], indices = [];
+    const steps = 36;
+    for (const {normal, axis, across, span, height} of regions) {
+        for (let i=0; i<18; i++) {
+            const size = .54 + .58*random();
+            const tilt = random()-.5;
+            const seed = random()*Math.PI*2;
+            const skew = (random()-.5)*.066;
+            function curve(u) {
+                const a = u * Math.PI, arch = Math.sin(a);
+                const wave = Math.sin(a*3+seed)*.008 + Math.sin(7*a+seed)*.003;
+                return normal.clone()
+                    .addScaledVector(axis, span*(size*Math.cos(a)+.28*arch))
+                    .addScaledVector(across, skew + arch*(.098*tilt+wave+.022*Math.sin(a*2+size)))
+                    .normalize().multiplyScalar(radius*(.994+arch*(height*size+wave)));
+            }
+            for(let step=0;step<=steps;step++){
+                const u=step/steps;
+                const p=curve(u), tangent=curve(u+.002).sub(curve(u-.002)).normalize();
+                const k=points.length/3;
+                for(const edge of [-1,1]){
+                    points.push(p.x,p.y,p.z);
+                    tangents.push(tangent.x,tangent.y,tangent.z);
+                    params.push(edge,u,seed,i%3===0 ? .017 : .007);
                 }
-                last = point;
+                if(step>0) indices.push(k-2,k-1,k,k-1,k+1,k);
             }
         }
     }
-    const arcs = new THREE.BufferGeometry();
-    arcs.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
-    const prominence = new THREE.ShaderMaterial({
-        uniforms: { radius: { value: radius } },
-        vertexShader: `
-            uniform float radius;
-            varying float impact;
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position',new THREE.Float32BufferAttribute(points,3));
+    geometry.setAttribute('along',new THREE.Float32BufferAttribute(tangents,3));
+    geometry.setAttribute('strip',new THREE.Float32BufferAttribute(params,4));
+    geometry.setIndex(indices);
+    const material = new THREE.ShaderMaterial({
+        uniforms: { ...uniforms, radius: {value:radius} },
+        side:THREE.DoubleSide, transparent:true, forceSinglePass:true,
+        depthWrite:false, blending:THREE.AdditiveBlending,
+        vertexShader:`
+            uniform float radius,phase,pulse;
+            attribute vec3 along;
+            attribute vec4 strip;
+            varying vec4 thread;
             void main(){
-                vec3 p = (modelViewMatrix*vec4(position,1.)).xyz;
-                // Distance of this ray from the apparent centre of the Sun.
-                impact = length(cross(normalize(p),modelViewMatrix[3].xyz))/radius;
-                gl_Position = projectionMatrix*vec4(p,1.);
+                vec3 center=modelViewMatrix[3].xyz;
+                float u=strip.y, a=u*3.14159265;
+                vec3 p=(modelViewMatrix*vec4(position,1.)).xyz;
+                vec3 lateral=cross(mat3(modelViewMatrix)*along,normalize(p));
+                float t=phase+pulse;
+                p+=radius*normalize(p-center)*sin(a)*(.012*sin(2.*t+strip.z)+.016*sin(t+a));
+                p+=radius*lateral/max(length(lateral),.001)*strip.x*strip.w*(1.-.28*sin(a));
+                float impact=length(cross(normalize(p),center))/radius;
+                float trail=sin(14.*a-6.*t+strip.z+1.7*sin(4.*a+strip.z));
+                float power=.6+.31*trail+.17*cos(strip.z+t*3.);
+                thread=vec4(strip.x,impact,power,1.-smoothstep(12.,31.,length(center)/radius));
+                gl_Position=projectionMatrix*vec4(p,1.);
             }`,
-        fragmentShader: `
-            varying float impact;
+        fragmentShader:`
+            uniform int lens;
+            varying vec4 thread;
             void main(){
-                float limb=smoothstep(.997,1.015,impact);
-                gl_FragColor=vec4(.86,.25,.065,limb*.33);
-                #include <colorspace_fragment>
-            }`,
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
+                float x=abs(thread.x);
+                float glow=.44*exp(-x*x*30.)+.31*(1.-smoothstep(.0,1.,x));
+                float limb=smoothstep(.992,1.016,thread.y);
+                vec3 color=vec3(1.,.265,.04);
+                float disk=.077;
+                if(lens==1){color=vec3(.42,.92,1.);disk=.38;}
+                if(lens==2){color=vec3(.64,.85,1.);disk=0.;}
+                float alpha=glow*thread.z*thread.w*mix(disk,lens==2 ? .32 : .92,limb);
+                gl_FragColor=vec4(color,alpha);
+            }`
     });
-    sun.add(new THREE.LineSegments(arcs, prominence));
-    return sun;
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.raycast=()=>{};
+    return mesh;
 }
